@@ -9,8 +9,8 @@ function matchRoom(path: string) {
 function App() {
   const roomId = matchRoom(location.pathname);
 
-  if (!roomId && location.pathname !== "/") {
-    location.replace("/");
+  if (!roomId && location.pathname !== import.meta.env.BASE_URL) {
+    location.replace(import.meta.env.BASE_URL);
   }
 
   return roomId ? <Room roomId={roomId} /> : <Home />;
