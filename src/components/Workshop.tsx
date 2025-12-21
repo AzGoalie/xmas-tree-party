@@ -33,23 +33,23 @@ const SHAPES: { id: OrnamentShape; label: string }[] = [
 ];
 
 const BRUSH_COLORS = [
-  "#ffffff", // White
-  "#000000", // Black
-  "#dc2626", // Red
-  "#16a34a", // Green
-  "#ca8a04", // Gold
-  "#2563eb", // Blue
-  "#9333ea", // Purple
+  "#ffffff",
+  "#000000",
+  "#dc2626",
+  "#16a34a",
+  "#ca8a04",
+  "#2563eb",
+  "#9333ea",
 ];
 
 const BASE_COLORS = [
-  "#dc2626", // Red
-  "#16a34a", // Green
-  "#ca8a04", // Gold
-  "#1e3a8a", // Dark Blue
-  "#581c87", // Dark Purple
-  "#f3f4f6", // Silver/White
-  "#1f2937", // Black/Charcoal
+  "#dc2626",
+  "#16a34a",
+  "#ca8a04",
+  "#1e3a8a",
+  "#581c87",
+  "#f3f4f6",
+  "#1f2937",
 ];
 
 const Workshop: React.FC<WorkshopProps> = ({ onCancel, onSave }) => {
@@ -77,8 +77,8 @@ const Workshop: React.FC<WorkshopProps> = ({ onCancel, onSave }) => {
 
   const handleSave = () => {
     const angle = Math.random() * Math.PI * 2;
-    const height = 1 + Math.random() * 4; // Height between 1 and 5
-    const radius = 2.5 - height * 0.3; // Taper radius as we go up
+    const height = 1 + Math.random() * 4;
+    const radius = 2.5 - height * 0.3;
     const x = Math.cos(angle) * radius;
     const z = Math.sin(angle) * radius;
 
@@ -97,9 +97,7 @@ const Workshop: React.FC<WorkshopProps> = ({ onCancel, onSave }) => {
   return (
     <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
       <div className="rounded-xl shadow-2xl w-full max-w-5xl h-[90vh] flex flex-col md:flex-row overflow-y-auto md:overflow-hidden border border-gray-800">
-        {/* Left Panel */}
         <div className="flex-col p-6 bg-gray-900 md:flex-1 md:flex md:overflow-y-auto min-h-min">
-          {/* Header */}
           <div className="flex justify-between items-center mb-6 top-0 z-20  backdrop-blur py-2 -mt-2 md:static md:bg-transparent md:p-0 md:m-0 md:mb-6">
             <h2 className="text-2xl font-bold text-white flex items-center gap-2">
               <Palette className="w-6 h-6 text-red-500" />
@@ -114,7 +112,6 @@ const Workshop: React.FC<WorkshopProps> = ({ onCancel, onSave }) => {
           </div>
 
           <div className="flex-1 flex flex-col gap-6">
-            {/* Drawing Area Container */}
             <div className="flex justify-center bg-gray-900 p-4 rounded-xl shadow-sm border border-gray-800">
               <div className="w-full max-w-100">
                 <DrawingCanvas
@@ -126,9 +123,7 @@ const Workshop: React.FC<WorkshopProps> = ({ onCancel, onSave }) => {
               </div>
             </div>
 
-            {/* Tools Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Tool Settings */}
               <div className="space-y-4 p-4 bg-gray-900 rounded-lg border border-gray-800 shadow-sm">
                 <h3 className="font-semibold text-gray-300 flex items-center gap-2 text-sm uppercase tracking-wide">
                   <PaintBucket className="w-4 h-4" /> Base Color
@@ -204,7 +199,6 @@ const Workshop: React.FC<WorkshopProps> = ({ onCancel, onSave }) => {
                 </div>
               </div>
 
-              {/* Controls */}
               <div className="space-y-4 p-4 bg-gray-900 rounded-lg border border-gray-800 shadow-sm flex flex-col justify-between">
                 <div>
                   <h3 className="font-semibold text-gray-300 mb-3 text-sm uppercase tracking-wide">
@@ -250,7 +244,6 @@ const Workshop: React.FC<WorkshopProps> = ({ onCancel, onSave }) => {
           </div>
         </div>
 
-        {/* Right Panel (Preview) - Kept mostly same but ensured seamless connection */}
         <div className="w-full md:w-80 bg-gray-900 p-6 flex flex-col border-l border-gray-800 text-white shrink-0">
           <h3 className="text-lg font-semibold mb-4 text-gray-200 flex items-center gap-2">
             <span>3D Preview</span>

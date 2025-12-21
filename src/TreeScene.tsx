@@ -54,12 +54,12 @@ export default function TreeScene({
           minDistance={4}
         />
 
-        <Environment preset="night" blur={0.8} />
-        <ambientLight intensity={0.4} color="#b0c4de" />
+        <Environment preset="apartment" blur={0.8} />
+        <ambientLight intensity={0.4} color="#d1d5db" />
         <hemisphereLight
           intensity={0.5}
-          color="#dbeafe"
-          groundColor="#1e293b"
+          color="#ffffff"
+          groundColor="#000000"
         />
         <color attach="background" args={["#0f172a"]} />
         <fog attach="fog" args={["#0f172a", 20, 60]} />
@@ -134,14 +134,14 @@ const InteractiveOrnament = ({
         <TransformControls
           object={meshRef}
           mode="translate"
-          onMouseUp={handleTransformEnd} // Only update state on release
+          onMouseUp={handleTransformEnd}
         />
       )}
 
       <group
         ref={meshRef}
         position={data.position}
-        scale={0.25} // Scale down to fit tree
+        scale={0.25}
         onClick={(e) => {
           e.stopPropagation();
           onSelect();
@@ -164,7 +164,6 @@ const InteractiveOrnament = ({
           selected={isSelected}
         />
 
-        {/* Tooltip on Hover */}
         {hovered && !isSelected && (
           <Html position={[0, 2, 0]} center>
             <div className="bg-black/40 backdrop-blur-md p-4 rounded-xl border border-white/10 text-white pointer-events-auto shadow-xl text-xs font-bold whitespace-nowrap">

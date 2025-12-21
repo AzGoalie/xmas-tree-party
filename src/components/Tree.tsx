@@ -1,9 +1,5 @@
-import { useRef } from "react";
-import { useFrame } from "@react-three/fiber";
-import { Mesh } from "three";
 import { ContactShadows } from "@react-three/drei";
 
-// Component for the tree trunk
 const Trunk = () => {
   return (
     <mesh position={[0, 0.5, 0]}>
@@ -13,55 +9,36 @@ const Trunk = () => {
   );
 };
 
-// Component for a single layer of the tree foliage
-interface TreeLayerProps {
-  position: [number, number, number];
-  scale: [number, number, number];
-  color: string;
-}
-const TreeLayer = ({ position, scale, color }: TreeLayerProps) => {
-  return (
-    <mesh position={position} scale={scale}>
-      <coneGeometry args={[1.5, 2, 8]} />
-      <meshStandardMaterial color={color} />
-    </mesh>
-  );
-};
-
-const Star = ({ position }: { position: [number, number, number] }) => {
-  const meshRef = useRef<Mesh>(null);
-
-  // Rotate the star
-  useFrame((_, delta) => {
-    if (meshRef.current) {
-      meshRef.current.rotation.y += delta * 0.5;
-    }
-  });
-
-  return (
-    <mesh ref={meshRef} position={position}>
-      <octahedronGeometry args={[0.3, 0]} />
-      <meshStandardMaterial
-        color="yellow"
-        emissive="yellow"
-        emissiveIntensity={0.5}
-        metalness={0.8}
-        roughness={0.2}
-      />
-    </mesh>
-  );
-};
-
 export const ChristmasTree = () => {
   return (
     <group position={[0, -2, 0]}>
       <Trunk />
 
-      <TreeLayer position={[0, 2, 0]} scale={[1.5, 1, 1.5]} color="#0f5f13" />
-      <TreeLayer position={[0, 3.5, 0]} scale={[1.2, 1, 1.2]} color="#147d19" />
-      <TreeLayer position={[0, 4.8, 0]} scale={[0.9, 1, 0.9]} color="#1a9c20" />
+      <mesh position={[0, 2.5, 0]}>
+        <coneGeometry args={[2.5, 3, 16]} />
+        <meshStandardMaterial color="#1a472a" roughness={0.8} />
+      </mesh>
 
-      <Star position={[0, 6, 0]} />
+      <mesh position={[0, 4, 0]}>
+        <coneGeometry args={[2, 2.5, 16]} />
+        <meshStandardMaterial color="#1a472a" roughness={0.8} />
+      </mesh>
+
+      <mesh position={[0, 5.5, 0]}>
+        <coneGeometry args={[1.2, 2, 16]} />
+        <meshStandardMaterial color="#1a472a" roughness={0.8} />
+      </mesh>
+
+      <mesh position={[0, 6.6, 0]} rotation={[0, 0, Math.PI / 5]}>
+        <dodecahedronGeometry args={[0.4, 0]} />
+        <meshStandardMaterial
+          color="#FFD700"
+          emissive="#FFD700"
+          emissiveIntensity={0.5}
+          metalness={0.8}
+          roughness={0.2}
+        />
+      </mesh>
 
       <ContactShadows
         opacity={1}
