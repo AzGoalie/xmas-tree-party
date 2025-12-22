@@ -1,13 +1,15 @@
 import Room from "./Room.tsx";
 import Home from "./Home.tsx";
+import useHash from "./useHash.ts";
 
-function matchRoom(path: string) {
-  const match = path.match(/^\/rooms\/([^/]+)$/);
+function matchRoom(hash: string) {
+  const match = hash.match(/^#roomId=([^/]+)$/);
   return match ? match[1] : null;
 }
 
 function App() {
-  const roomId = matchRoom(location.pathname);
+  const [hash] = useHash();
+  const roomId = matchRoom(hash);
 
   if (!roomId && location.pathname !== import.meta.env.BASE_URL) {
     location.replace(import.meta.env.BASE_URL);

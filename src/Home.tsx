@@ -16,9 +16,7 @@ export default function Home() {
     fetch(`${PARTYKIT_URL}/parties/main/${roomId}`, {
       method: "POST",
       body: roomName,
-    }).then(() =>
-      location.assign(`${import.meta.env.BASE_URL}/rooms/${roomId}`),
-    );
+    }).then(() => (location.hash = `#roomId=${roomId}`));
   };
 
   return (
