@@ -19,21 +19,18 @@ export default function Room({ roomId }: RoomProps) {
     host: PARTYKIT_URL,
     room: roomId,
 
-    onOpen() {
-      console.log("connected");
-    },
     onMessage(e) {
       const message = JSON.parse(e.data) as Message;
       switch (message.type) {
         case "connected":
-          console.log("Connected to room:", message.roomName);
           setRoomName(message.roomName);
           setOrnaments(message.ornaments);
           break;
         case "ornament":
-          setOrnaments(
-            ornaments.map((o) => (o.id === message.data.id ? message.data : o)),
-          );
+          setOrnaments([
+            ...ornaments.filter((o) => o.id !== message.data.id),
+            message.data,
+          ]);
           break;
         case "cursor":
           break;
