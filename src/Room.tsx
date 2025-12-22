@@ -5,6 +5,7 @@ import { Plus, TreePine } from "lucide-react";
 import TreeScene from "./TreeScene.tsx";
 import Workshop from "./components/Workshop.tsx";
 import { PARTYKIT_URL } from "./constants.ts";
+import MusicPlayer from "./components/MusicPlayer.tsx";
 
 interface RoomProps {
   roomId: string;
@@ -74,6 +75,7 @@ export default function Room({ roomId }: RoomProps) {
 
   return (
     <>
+      <MusicPlayer />
       {mode === "view" ? (
         <>
           <div className="absolute top-0 left-0 w-full p-6 pointer-events-none flex justify-between items-start z-10">
