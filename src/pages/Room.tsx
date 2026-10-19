@@ -1,11 +1,11 @@
-import type { Message, OrnamentData, OrnamentMessage } from "./types.ts";
+import { Plus, TreePine } from "lucide-react";
 import usePartySocket from "partysocket/react";
 import { useState } from "react";
-import { Plus, TreePine } from "lucide-react";
-import TreeScene from "./TreeScene.tsx";
-import Workshop from "./components/Workshop.tsx";
-import { PARTYKIT_URL } from "./constants.ts";
-import MusicPlayer from "./components/MusicPlayer.tsx";
+import MusicPlayer from "../components/MusicPlayer.tsx";
+import TreeScene from "../components/TreeScene.tsx";
+import Workshop from "../components/Workshop.tsx";
+import { PARTYKIT_URL } from "../constants.ts";
+import type { Message, OrnamentData, OrnamentMessage } from "../types.ts";
 
 interface RoomProps {
   roomId: string;

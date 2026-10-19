@@ -1,12 +1,12 @@
 import { Loader2, Snowflake, TreePine } from "lucide-react";
-import { type FormEvent, useState } from "react";
-import { PARTYKIT_URL } from "./constants.ts";
+import { type SubmitEvent, useState } from "react";
+import { PARTYKIT_URL } from "../constants.ts";
 
 export default function Home() {
   const [roomName, setRoomName] = useState<string>("");
   const [isLoading, setIsLoading] = useState<boolean>(false);
 
-  const handleCreateRoom = (e: FormEvent) => {
+  const handleCreateRoom = (e: SubmitEvent) => {
     e.preventDefault();
     if (!roomName.trim()) return;
 

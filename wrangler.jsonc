@@ -1,0 +1,19 @@
+{
+  "name": "xmas-tree-party",
+  "main": "src/server.ts",
+  "compatibility_date": "2025-12-20",
+  "compatibility_flags": ["nodejs_compat"],
+  "durable_objects": {
+    "bindings": [{ "name": "Main", "class_name": "XmasParty" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["XmasParty"] }],
+
+  // if you used "serve"
+  "assets": { "directory": "./public" },
+
+  // if you used "vars"; use `wrangler secret put` for secrets
+  // "vars": { "SOME_SETTING": "value" },
+
+  // if you used "crons"
+  // "triggers": { "crons": ["*/5 * * * *"] }
+}

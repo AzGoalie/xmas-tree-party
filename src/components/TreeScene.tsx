@@ -1,4 +1,3 @@
-import { Canvas } from "@react-three/fiber";
 import {
   Environment,
   Html,
@@ -7,12 +6,13 @@ import {
   Stars,
   TransformControls,
 } from "@react-three/drei";
-import { ChristmasTree } from "./components/Tree.tsx";
-import type { OrnamentData } from "./types.ts";
-import Ornament from "./components/Ornament.tsx";
+import { Canvas } from "@react-three/fiber";
+import { Move } from "lucide-react";
 import { useRef, useState } from "react";
 import * as THREE from "three";
-import { Move } from "lucide-react";
+import type { OrnamentData } from "../types.ts";
+import Ornament from "./Ornament.tsx";
+import { ChristmasTree } from "./Tree.tsx";
 
 interface TreeSceneProps {
   ornaments: OrnamentData[];

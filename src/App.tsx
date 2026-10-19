@@ -1,5 +1,5 @@
-import Room from "./Room.tsx";
-import Home from "./Home.tsx";
+import Home from "./pages/Home.tsx";
+import Room from "./pages/Room.tsx";
 import useHash from "./useHash.ts";
 
 function matchRoom(hash: string) {
