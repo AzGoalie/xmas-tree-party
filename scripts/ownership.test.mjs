@@ -203,9 +203,20 @@ test(
     assert.equal((await put([original])).status, 405);
     a.send(move);
     assert.deepEqual(await b.next(), move);
-    a.send(edit);
-    const edited = { ...edit.data, textureVersion: 2, position: move.position };
-    assert.deepEqual((await b.next()).data, { ...edited, access: "guest" });
+    const design = { ...edit.data, size: 1.3 };
+    a.send({ ...edit, data: design });
+    const edited = { ...design, textureVersion: 2, position: move.position };
+    // Only the saving client should close its workshop for this ornament.
+    assert.deepEqual(await a.next(), {
+      type: "ornament",
+      saved: true,
+      data: { ...edited, access: "mine" },
+    });
+    assert.deepEqual(await b.next(), {
+      type: "ornament",
+      saved: false,
+      data: { ...edited, access: "guest" },
+    });
     // The landing page only checks existence. The socket supplies the paint
     // and the viewer's permissions, even when rejoining a populated room.
     assert.deepEqual(await summary(), { roomName: "Ownership test" });

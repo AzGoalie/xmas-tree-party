@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createCode, readInvite } from "../src/invites.ts";
+import { ornamentSpacing } from "../src/canopy.ts";
 import { CylinderGeometry, Mesh, PerspectiveCamera, Vector3 } from "three";
 import {
   canopy,
@@ -151,6 +152,32 @@ test("ornaments start on an open branch facing the camera", () => {
       placed.push({ position });
     }
   }
+});
+
+test("automatic placement leaves room for both ornament sizes", () => {
+  const placed = [];
+  const size = 1.3;
+  for (let i = 0; i < 8; i++) {
+    const position = openBranch(0, placed, size);
+    for (const other of placed) {
+      const distance = new Vector3(...position).distanceTo(
+        new Vector3(...other.position),
+      );
+      assert.ok(distance > ornamentSpacing * size);
+    }
+    placed.push({ position, size, shape: "box" });
+  }
+
+  // This gap fits two standard ornaments. Either one at 130% needs more room.
+  const center = onTree(0, 1.45);
+  const nearby = onTree(0, 1.45 + 0.73);
+  assert.deepEqual(openBranch(0, [{ position: nearby }]), center);
+  assert.notDeepEqual(openBranch(0, [{ position: nearby }], 1.3), center);
+  assert.notDeepEqual(openBranch(0, [{ position: nearby, size: 1.3 }]), center);
+  assert.deepEqual(
+    openBranch(0, [{ position: nearby, size: 1.3 }], 0.3),
+    center,
+  );
 });
 
 test("movement stays within the tree canopy", () => {

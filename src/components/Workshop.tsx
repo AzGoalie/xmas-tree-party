@@ -279,11 +279,26 @@ export default function Workshop({
     });
   }
 
+  function toolButtons(group: typeof freehand | typeof stamps) {
+    return group.map(([id, label, Icon]) => (
+      <button
+        key={id}
+        className="tip"
+        data-tip={group === stamps ? label + " · tap to place" : label}
+        aria-label={label}
+        aria-pressed={tool.mode === id}
+        onClick={() => setTool({ ...tool, mode: id })}
+      >
+        <Icon />
+      </button>
+    ));
+  }
+
   return (
     <Dialog
       className="workshop"
       title={initial ? "Edit ornament" : "Ornament workshop"}
-      onClose={onCancel}
+      onClose={saving ? undefined : onCancel}
       dismissOnBackdrop={false}
     >
       <div
@@ -389,31 +404,9 @@ export default function Workshop({
             </div>
           ) : (
             <div className="tools toolbar" role="toolbar" aria-label="Painting">
-              {freehand.map(([id, label, Icon]) => (
-                <button
-                  key={id}
-                  className="tip"
-                  data-tip={label}
-                  aria-label={label}
-                  aria-pressed={tool.mode === id}
-                  onClick={() => setTool({ ...tool, mode: id })}
-                >
-                  <Icon />
-                </button>
-              ))}
+              {toolButtons(freehand)}
               <span className="divider" />
-              {stamps.map(([id, label, Icon]) => (
-                <button
-                  key={id}
-                  className="tip"
-                  data-tip={label + " · tap to place"}
-                  aria-label={label}
-                  aria-pressed={tool.mode === id}
-                  onClick={() => setTool({ ...tool, mode: id })}
-                >
-                  <Icon />
-                </button>
-              ))}
+              {toolButtons(stamps)}
               <button
                 className="tip"
                 data-tip="Stripe pattern"
@@ -534,7 +527,7 @@ export default function Workshop({
           placeholder="Name your ornament (optional)"
         />
         <div className="footer-actions">
-          <button className="secondary" onClick={onCancel}>
+          <button className="secondary" disabled={saving} onClick={onCancel}>
             Cancel
           </button>
           <button

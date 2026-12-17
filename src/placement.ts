@@ -7,6 +7,7 @@ import {
 } from "three";
 import type { OrnamentData } from "./types";
 import { onTree, ornamentSpacing } from "./canopy.ts";
+import { ornamentSize } from "./ownership.ts";
 export { canopy, onTree } from "./canopy.ts";
 
 export interface OrnamentSelection {
@@ -44,23 +45,32 @@ export function dragPosition(
 }
 
 // Search outwards from the center of the current view for an open branch.
-export function openBranch(angle: number, ornaments: OrnamentData[]) {
+export function openBranch(
+  angle: number,
+  ornaments: OrnamentData[],
+  size = ornamentSize.standard,
+) {
   let best = onTree(angle, 1.45);
-  let clearance = 0;
+  let bestGap = -Infinity;
   for (const offset of [0, -0.43, 0.43, -0.86, 0.86, -1.22, 1.22]) {
-    for (const y of [1.45, 0.52, 2.35, -0.38, 3.25, -1, 1, 1.9, 0.07, 2.8]) {
-      const candidate = onTree(angle + offset, y);
-      let nearest = Infinity;
+    for (const height of [
+      1.45, 0.52, 2.35, -0.38, 3.25, -1, 1, 1.9, 0.07, 2.8,
+    ]) {
+      const candidate = onTree(angle + offset, height);
+      const [x, y, z] = candidate;
+      let gap = Infinity;
       for (const {
         position: [x1, y1, z1],
+        size: otherSize = ornamentSize.standard,
       } of ornaments) {
-        const [x, y, z] = candidate;
-        nearest = Math.min(nearest, Math.hypot(x - x1, y - y1, z - z1));
+        // Each ornament contributes its scaled half of the usual spacing.
+        const spacing = (ornamentSpacing * (size + otherSize)) / 2;
+        gap = Math.min(gap, Math.hypot(x - x1, y - y1, z - z1) - spacing);
       }
-      if (nearest > ornamentSpacing) return candidate;
-      if (nearest > clearance) {
+      if (gap > 0) return candidate;
+      if (gap > bestGap) {
         best = candidate;
-        clearance = nearest;
+        bestGap = gap;
       }
     }
   }

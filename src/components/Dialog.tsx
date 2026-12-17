@@ -10,7 +10,7 @@ export default function Dialog({
 }: {
   title: string;
   children: ReactNode;
-  onClose: () => void;
+  onClose: (() => void) | undefined;
   className?: string;
   dismissOnBackdrop?: boolean;
 }) {
@@ -26,15 +26,24 @@ export default function Dialog({
       ref={ref}
       aria-labelledby={id}
       className={className}
-      onCancel={onClose}
+      onCancel={(e) => {
+        // React controls dismissal, including Escape during an in-flight save.
+        e.preventDefault();
+        onClose?.();
+      }}
       onClick={(e) => {
-        if (e.target === e.currentTarget && dismissOnBackdrop) onClose();
+        if (e.target === e.currentTarget && dismissOnBackdrop) onClose?.();
       }}
     >
       <div className="dialog-body">
         <header className="row">
           <h2 id={id}>{title}</h2>
-          <button className="icon" aria-label="Close" onClick={onClose}>
+          <button
+            className="icon"
+            aria-label="Close"
+            disabled={!onClose}
+            onClick={onClose}
+          >
             <X />
           </button>
         </header>

@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { Suspense, useImperativeHandle, useState, type Ref } from "react";
 import type { OrnamentData } from "../types";
+import { ornamentSize } from "../ownership";
 import { canopy, spinTarget, type OrnamentSelection } from "../placement";
 import { homeDistance } from "../treeView";
 import { useTreeGestures } from "./useTreeGestures";
@@ -163,7 +164,7 @@ export default function TreeScene({
                 <group
                   key={o.id}
                   position={position}
-                  scale={0.47 * (o.size ?? 1)}
+                  scale={0.47 * (o.size ?? ornamentSize.standard)}
                   rotation-y={Math.atan2(position[0], position[2])}
                   onPointerDown={(e) => pressOrnament(e, o)}
                   onPointerOver={(e) => {

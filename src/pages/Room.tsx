@@ -39,7 +39,8 @@ export default function Room({
 }) {
   const [key] = useState(() => roomKey(roomId));
   const [dialog, setDialog] = useState<"create" | "edit" | "delete">();
-  const [saving, setSaving] = useState(false);
+  const [savingId, setSavingId] = useState<string>();
+  const saving = savingId !== undefined;
   const [error, setError] = useState("");
   const [browsing, setBrowsing] = useState(false);
   const [ornaments, setOrnaments] = useState<OrnamentData[]>([]);
@@ -59,7 +60,7 @@ export default function Room({
 
   function closeDialog() {
     setDialog(undefined);
-    setSaving(false);
+    setSavingId(undefined);
     setError("");
   }
 
@@ -89,7 +90,8 @@ export default function Room({
         }
       } else if (msg.type === "ornament") {
         setOrnaments((prev) => upsert(prev, msg.data));
-        if (msg.saved) {
+        // A late reply still updates the tree, but cannot dismiss another draft.
+        if (msg.saved && msg.data.id === savingId && dialog !== "delete") {
           closeDialog();
           setSelection({ id: msg.data.id, mode: "move" });
         }
@@ -98,8 +100,10 @@ export default function Room({
       } else if (msg.type === "move") {
         setOrnaments((prev) => moved(prev, msg));
       } else if (msg.type === "rejected") {
-        setSaving(false);
-        setError("Couldn’t save this change. Please try again.");
+        if (msg.id === savingId) {
+          setSavingId(undefined);
+          setError("Couldn’t save this change. Please try again.");
+        }
         const latest = msg.current;
         if (latest) setOrnaments((prev) => upsert(prev, latest));
         else remove(msg.id);
@@ -107,7 +111,7 @@ export default function Room({
     },
     onClose() {
       setOffline(true);
-      setSaving(false);
+      setSavingId(undefined);
     },
     onError() {
       setOffline(true);
@@ -312,7 +316,7 @@ export default function Room({
               className="primary"
               disabled={offline || saving}
               onClick={() => {
-                setSaving(true);
+                setSavingId(current.id);
                 send({ type: "delete", id: current.id });
               }}
             >
@@ -329,17 +333,19 @@ export default function Room({
           error={error}
           offline={offline}
           onSave={(data) => {
-            setSaving(true);
             setError("");
             if (dialog === "edit" && mine) {
+              setSavingId(current.id);
               send({ type: "edit", id: current.id, data });
             } else if (dialog === "create") {
+              const id = randomId();
+              setSavingId(id);
               send({
                 type: "create",
                 data: {
                   ...data,
-                  id: randomId(),
-                  position: openBranch(angle.current, ornaments),
+                  id,
+                  position: openBranch(angle.current, ornaments, data.size),
                 },
               });
             }
