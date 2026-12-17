@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 680" fill="#143d33">
+  <title>A curious cat reaches for the lowest ornament</title>
+  <defs>
+    <filter id="ink" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
+      <feTurbulence baseFrequency=".24" numOctaves="3" result="grain"/>
+      <feDisplacementMap in="SourceGraphic" in2="grain" scale="1.7" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <path id="flake" d="M0-17 1 17M-17 1 17-1M-12-11 12 12M-11 13 11-12" fill="none" stroke="currentColor" stroke-width="3.6"/>
+    <path id="hanger" fill="#f6bf4b" d="M-7-20v-9l14-1v11z"/>
+    <path id="ball" d="M-2-23C29-25 32 22 1 24-30 26-33-21-2-23Z"/>
+    <g id="red">
+      <use href="#hanger"/><use href="#ball" fill="#eb422b"/>
+      <use href="#flake" color="#fff0ce"/>
+    </g>
+    <g id="stripe">
+      <use href="#hanger"/><use href="#ball" fill="#fff3d9"/>
+      <path fill="#e33b21" d="M-21-11Q-19-16-14-18L18 15 11 21ZM-24 2-3 24Q-23 22-24 2M-5-23Q2-24 7-22L23-5 23 7Z"/>
+    </g>
+    <g id="gold">
+      <use href="#hanger"/><use href="#ball" fill="#ffbe36"/>
+      <path fill="none" stroke="#fff2ce" stroke-width="4" d="M-23-6Q-1 2 23-8M-22 4Q-1 13 23 3"/>
+    </g>
+    <g id="bird">
+      <path d="m2 18 1 15m10-17 3 14" fill="none" stroke="#212e29" stroke-width="3"/>
+      <path fill="#df3925" d="M-55-15-16 0Q1-45 13-21L20-31 23-9Q31 27 1 24-13 23-22 6L-57-5Z"/>
+      <path d="m23-13 15 5-15 5z"/>
+      <path fill="#ac251c" d="m-32-6 35 9Q-5 23-32-6"/>
+      <circle fill="#152e29" cx="13" cy="-10" r="3.5"/>
+    </g>
+    <g id="needles" fill="#a6c18a">
+      <path d="m0 0-17 23L-5 0zm7 6-7 22L4 8zm10 1-2 17-2-15zm7-3 9 19-12-16z"/>
+    </g>
+    <path id="sprig" d="M0 0Q-22 22-46 23Q-26 27-8 15Q-22 37-38 41Q-20 44-7 29L-16 53Q-4 47 4 26L7 41Q15 32 14 7Z"/>
+  </defs>
+
+  <g filter="url(#ink)">
+    <!-- Pencil marks on the floor -->
+    <path fill="#c7bd98" d="M59 607Q207 598 353 603L536 606 444 610 592 614 426 619 489 623 302 626 131 623 81 619 209 615ZM107 634 198 631 156 636ZM385 632 498 630 455 635Z"/>
+    <path d="M297 422 341 437 346 584 292 588Z" fill="#714027"/>
+    <path fill="#ae4326" d="m258 548 119-4-11 67-92 2Z"/>
+    <path fill="#dc5333" d="m252 535 132-1-2 25-131 3Z"/>
+    <path fill="none" stroke="#713928" stroke-width="3" d="m285 572 4 28m51-28-4 25m20-33-5 33m-50-31 3 42"/>
+
+    <!-- The boughs are separate shapes so the paper shows through the tips. -->
+    <path fill="#133e33" d="M305 76Q267 203 232 295L179 393 105 471 149 461 105 506 171 472 148 513 215 485 193 527 240 498 236 528 261 513 276 534 300 512 313 540 329 510 359 537 354 508 400 529 390 506 456 520 429 491 490 489 459 464 521 460Q465 408 421 325L346 173Z"/>
+    <path fill="#1d5b43" d="M302 331Q195 390 69 477Q110 473 163 442L85 507Q131 497 190 452L155 501Q179 497 220 457L207 501 246 470 246 506 272 465 281 501 300 470 316 524 326 472 354 497 348 462Q375 506 421 515L396 472Q438 502 474 506L451 476 495 486 467 457Q506 475 561 464L514 443 548 443Q487 431 409 351L344 292Z"/>
+    <path d="M317 227 193 319Q187 356 96 404L157 390 126 422 182 404 165 440Q198 435 229 398L211 441 245 413 248 441 282 416 286 451 311 422 335 451 344 424 379 450 371 421 431 451 417 418 457 432 449 410 520 424 491 397 535 400Q464 365 414 280Z"/>
+    <path fill="#216047" d="M308 200Q230 281 126 352L169 346 117 385Q166 378 198 354L174 387 225 361 207 402 251 367 236 411 270 381 267 409 301 375 316 419 335 371 362 393 363 369 403 412 394 376 454 404 429 367 497 390 477 362 519 369Q432 305 366 218Z"/>
+    <path d="M304 117Q271 209 153 299L196 291 167 326Q204 322 226 300L222 328 252 305 250 346 273 324 285 338 303 310 322 356 332 318 368 341 361 318 404 344 394 313 459 334 437 309 480 315Q406 252 377 194Z"/>
+    <path fill="#1c5942" d="M313 100Q264 192 163 265L198 253 156 293Q205 276 234 250L212 292 250 269 243 306 276 272 288 299 307 272 327 316 341 269 365 289 358 260 394 296 390 274 445 306 422 269 465 284Q390 208 362 149Z"/>
+    <path d="M310 82Q271 164 202 218L238 207 211 240 256 220 248 250 281 225 286 251 307 223 330 254 333 225 376 252 370 229 416 245 404 221 442 230Q378 188 347 126Z"/>
+    <path fill="#206348" d="M313 69Q279 131 224 170L254 164 206 203Q247 195 271 173L248 208 285 188 280 215 310 183 329 219 336 184 362 207 352 175 391 210 383 189 421 205Q374 165 331 91Z"/>
+    <path d="M311 53Q286 111 256 134L281 124 253 156 289 138 284 163 307 134 324 160 326 137 354 165 348 142 377 157Q347 122 311 53Z"/>
+    <use href="#sprig" transform="translate(198 308) scale(.74)"/>
+    <use href="#sprig" transform="translate(434 302) scale(-.87 .76)"/>
+    <use href="#sprig" transform="translate(400 410) scale(-.76 .95)"/>
+    <g opacity=".85">
+      <use href="#needles" transform="translate(309 97) scale(.65)"/>
+      <use href="#needles" transform="translate(338 156) rotate(-20) scale(.7)"/>
+      <use href="#needles" transform="translate(235 248) rotate(32)"/>
+      <use href="#needles" transform="translate(365 231) rotate(-27)"/>
+      <use href="#needles" transform="translate(277 281) scale(.75)"/>
+      <use href="#needles" transform="translate(404 312) rotate(-32) scale(.66)"/>
+      <use href="#needles" transform="translate(155 372) rotate(31)"/>
+      <use href="#needles" transform="translate(292 368) scale(.85)"/>
+      <use href="#needles" transform="translate(366 407) rotate(-18) scale(.8)"/>
+      <use href="#needles" transform="translate(189 449) rotate(27)"/>
+      <use href="#needles" transform="translate(447 450) rotate(-32)"/>
+      <use href="#needles" transform="translate(313 484)"/>
+    </g>
+    <!-- Gold paper chain and little lamps -->
+    <g fill="none" stroke-linecap="round">
+      <path stroke="#edaa38" stroke-width="2" d="M253 163Q334 227 379 172M416 254Q355 337 205 278M142 370Q314 470 474 348"/>
+      <path stroke="#ffcf57" stroke-width="7" stroke-dasharray="1 15" d="M253 163Q334 227 379 172M416 254Q355 337 205 278M142 370Q314 470 474 348"/>
+    </g>
+    <path fill="#f8b62d" d="m307 8 17 35 39 1-31 26 12 38-34-22-32 24 8-40-32-22 40-4Z"/>
+    <path fill="#ed8c28" d="m307 8 3 56 14-21Zm3 56 53-20-31 26Zm0 0 34 44-34-22ZM286 70l24-6-32 46Z"/>
+    <path fill="none" stroke="#be4428" stroke-width="3.5" d="m247 17 15 14m-34 39 22-3m125-48-12 14m34 22-20 2"/>
+
+    <use href="#bird" transform="translate(211 177) rotate(-9)"/>
+    <use href="#red" transform="translate(299 164) rotate(10) scale(.82)"/>
+    <use href="#stripe" transform="translate(340 238) rotate(9)"/>
+    <use href="#gold" transform="translate(234 230) rotate(-12) scale(.77)"/>
+    <use href="#red" transform="translate(193 322) rotate(-12) scale(1.13)"/>
+    <use href="#gold" transform="translate(408 307) rotate(-9) scale(1.14)"/>
+    <use href="#red" transform="translate(329 372) rotate(8) scale(1.27)"/>
+    <use href="#stripe" transform="translate(232 432) rotate(-14) scale(1.12)"/>
+    <use href="#gold" transform="translate(126 459) rotate(6) scale(.84)"/>
+    <use href="#gold" transform="translate(309 477) rotate(5) scale(.89)"/>
+    <use href="#red" transform="translate(406 461) rotate(-4) scale(.87)"/>
+    <use href="#stripe" transform="translate(475 401) rotate(5) scale(.76)"/>
+    <path d="m487 450-3 36" stroke="#593d23" stroke-width="2.8"/>
+    <use href="#red" transform="translate(482 508) rotate(6) scale(.77)"/>
+    <g fill="#ef4729">
+      <circle cx="391" cy="213" r="10"/><circle cx="264" cy="261" r="11"/>
+      <circle cx="237" cy="354" r="8"/><circle cx="440" cy="353" r="10"/>
+      <circle cx="160" cy="410" r="12"/><circle cx="367" cy="496" r="8"/>
+    </g>
+    <g fill="#ffcf57">
+      <circle cx="278" cy="215" r="5"/><circle cx="354" cy="135" r="6"/>
+      <circle cx="306" cy="268" r="6"/><circle cx="257" cy="392" r="6"/>
+      <circle cx="189" cy="424" r="6"/><circle cx="396" cy="380" r="7"/>
+      <circle cx="453" cy="427" r="5"/><circle cx="352" cy="448" r="6"/>
+    </g>
+    <use href="#flake" color="#fff6df" transform="translate(273 335) rotate(12) scale(.7)"/>
+    <use href="#flake" color="#fff6df" transform="translate(381 348) rotate(-5) scale(.52)"/>
+
+    <!-- Wrapped packages -->
+    <path fill="#e5442c" d="m123 495 110-7 5 117-117 2Z"/>
+    <path fill="none" stroke="#ffb235" stroke-width="6" d="m127 512 107-6m-112 22 112-5m-109 25 110-5m-92 19 94-4m-79 25 77-4"/>
+    <path fill="#ffe9b8" d="m167 491 19-1 4 116h-19z"/>
+    <path fill="none" stroke="#ef4c2b" stroke-width="6" d="M178 493Q120 482 145 467Q159 459 178 493Q192 449 207 465Q219 481 178 493Z"/>
+    <path fill="#eda935" d="m54 550 100 2-3 61-100-3Z"/>
+    <path fill="#fff4d8" d="m85 551 17 1 1 60-20-1Z"/>
+    <path stroke="#c73c23" fill="none" stroke-width="5" d="M94 551Q43 539 69 530Q79 526 94 551Q106 512 118 531Q125 545 94 551ZM50 569l105 3"/>
+    <path fill="#45856c" d="m195 553 85 2 4 65-89 1Z"/>
+    <path fill="#fff2d2" d="m225 554 13-1 5 66-18 1Z"/>
+    <path fill="none" stroke="#f8d374" stroke-width="5" d="M230 555C218 514 176 540 230 555C264 509 276 557 230 555ZM196 581l83-1"/>
+    <g fill="#e7472e">
+      <path d="m366 562 68-6 3 61-70-1z"/>
+      <path d="M401 560Q357 526 391 532L402 552Q406 524 429 534Q440 546 401 560"/>
+    </g>
+    <path fill="#ffc846" d="m392 559 13-1 5 57-15 1Zm-26 21 68-6 1 9-68 5Z"/>
+
+    <!-- A cat and the one bauble within reach -->
+    <g fill="#202e2a">
+      <path d="M493 619Q478 603 501 559L498 515 516 534 536 532 551 511 551 544Q551 557 543 562C574 582 574 612 560 617Z"/>
+      <path d="M513 587C489 585 469 566 470 536Q472 525 479 531C483 539 479 555 510 560Z"/>
+      <path d="M545 605C578 618 594 602 582 581C561 552 588 539 593 553C595 559 583 556 592 573C621 622 568 626 548 618Z"/>
+    </g>
+    <path fill="#e74528" d="M495 553Q510 565 546 559L550 569Q527 577 494 564ZM543 566Q569 568 582 564L581 578 544 571 572 586 562 594Z"/>
+    <path fill="#f9dfa8" d="M511 543q-5-12 2-10 6 2 1 10ZM529 542q-4-11 2-10 7 1 1 10Z"/>
+    <path fill="#e8aa69" d="m517 546 7-1-3 5Z"/>
+    <path stroke="#162e27" stroke-width="2" d="m506 544-18-5m19 9-20-1m54-3 24-6m-24 10 20 1"/>
+    <path fill="none" stroke="#f5e5bc" stroke-width="2" d="m506 616 4-26m9 27 2-18m17-19q-8 7-7 20"/>
+    <use href="#flake" color="#d2502d" transform="translate(122 260) rotate(15) scale(.7)"/>
+    <use href="#flake" color="#dc9d30" transform="translate(469 162) rotate(-12) scale(.93)"/>
+    <use href="#flake" color="#c74629" transform="translate(537 288) rotate(10) scale(.6)"/>
+    <use href="#flake" color="#dea32c" transform="translate(65 406) rotate(-8) scale(.5)"/>
+  </g>
+</svg>

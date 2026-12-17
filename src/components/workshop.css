@@ -1,0 +1,228 @@
+.workshop {
+  width: min(860px, 95vw);
+  max-height: 95dvh;
+}
+.bench {
+  display: grid;
+  grid-template-columns: 0.91fr 1.09fr;
+  gap: 32px;
+}
+.design,
+.painting {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+}
+.preview {
+  position: relative;
+  height: clamp(170px, 30dvh, 264px);
+  padding-bottom: 32px;
+  border-radius: 7px;
+  background: var(--pale);
+  overflow: hidden;
+  cursor: grab;
+}
+.preview span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--secondary);
+}
+.shapes,
+.tools,
+.swatches {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.shapes button,
+.tools button {
+  border-radius: 7px;
+  border: 1px solid transparent;
+}
+.shapes button {
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  padding: 9px 0;
+  font-size: 12px;
+  background: var(--pale);
+}
+.shapes svg,
+.tools svg {
+  width: 21px;
+  height: 21px;
+}
+.bench button:hover {
+  filter: brightness(1.12);
+  background-color: #e3e0ce;
+}
+.shapes [aria-pressed="true"],
+.tools [aria-pressed="true"] {
+  border-color: var(--ink);
+  background-color: #dae5d6;
+  color: var(--ink);
+}
+.swatches {
+  max-width: 390px;
+  padding: 2px;
+  gap: clamp(7px, 1vw, 15px);
+}
+.swatches button {
+  border-radius: 50%;
+  width: 32px;
+  aspect-ratio: 1;
+  border: 1px solid #17372630;
+}
+.swatches button[aria-pressed="true"] {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.tools {
+  margin-bottom: 12px;
+  gap: 3px;
+}
+.tools button {
+  width: 40px;
+  height: 40px;
+}
+.tools button:nth-child(6) {
+  margin-left: auto;
+}
+.paint {
+  display: block;
+  touch-action: none;
+  width: 100%;
+  border-radius: 7px;
+  cursor: crosshair;
+}
+.box-guide {
+  position: relative;
+}
+.box-guide::after {
+  content: "";
+  position: absolute;
+  inset: 0 25%;
+  border-inline: 1px dashed #ffffffa6;
+  filter: drop-shadow(0 0 1px #0009);
+  pointer-events: none;
+}
+.painting p {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--secondary);
+}
+.size {
+  margin: 0;
+  height: 36px;
+}
+.size input {
+  flex: 1;
+}
+.size span {
+  width: 2em;
+  text-align: right;
+}
+.workshop footer {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 26px;
+  padding-top: 22px;
+  border-top: var(--border);
+}
+.workshop footer .primary {
+  width: 230px;
+  flex-shrink: 0;
+}
+.mobile-tools {
+  display: none;
+}
+@media (max-width: 740px) {
+  .mobile-tools {
+    display: flex;
+    gap: 4px;
+    background: var(--pale);
+    padding: 4px;
+    border-radius: 7px;
+  }
+  .mobile-tools button {
+    flex: 1;
+    border-radius: 7px;
+    font-size: 14px;
+    font-weight: 750;
+    min-height: 36px;
+  }
+  .mobile-tools [aria-pressed="true"] {
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .design-mode .painting,
+  .paint-mode .design > div:not(.preview, .mobile-tools) {
+    display: none;
+  }
+  .bench {
+    grid-template-columns: 100%;
+    gap: 12px;
+  }
+  .workshop {
+    width: min(460px, 96vw);
+  }
+  .workshop .dialog-body {
+    padding: 16px;
+  }
+  .workshop header {
+    margin-bottom: 12px;
+  }
+  .workshop h2 {
+    font-size: clamp(20px, 5.9vw, 25px);
+  }
+  .design,
+  .painting {
+    gap: 12px;
+  }
+  .preview {
+    height: clamp(120px, 18dvh, 170px);
+    padding-bottom: 0;
+  }
+  .preview span {
+    left: auto;
+    right: 8px;
+    bottom: 5px;
+    font-size: 11px;
+    transform: none;
+  }
+  .painting p {
+    font-size: 12px;
+  }
+  .workshop footer {
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 14px;
+    margin-top: 14px;
+  }
+  .workshop footer .primary {
+    width: 100%;
+    min-height: 48px;
+  }
+  .tools button {
+    height: 36px;
+  }
+  .shapes button {
+    font-size: 11px;
+  }
+  .workshop input[type="text"] {
+    font-size: 16px;
+    height: 46px;
+  }
+}

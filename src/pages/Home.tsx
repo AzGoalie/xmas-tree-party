@@ -1,89 +1,129 @@
-import { Loader2, Snowflake, TreePine } from "lucide-react";
-import { type SubmitEvent, useState } from "react";
-import { PARTYKIT_URL } from "../constants.ts";
+import { ArrowRight, LoaderCircle } from "lucide-react";
+import { useRef, useState, type SubmitEvent } from "react";
+import { PARTYKIT_URL } from "../constants";
+import { createCode, readInvite } from "../invites";
 
-export default function Home() {
-  const [roomName, setRoomName] = useState<string>("");
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+export default function Home({ invalidLink }: { invalidLink: boolean }) {
+  const [joining, setJoining] = useState(invalidLink);
+  const [roomName, setRoomName] = useState("");
+  const [invite, setInvite] = useState("");
+  const [pending, setPending] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState(
+    invalidLink
+      ? "This invite looks incomplete. Check the link or enter a room code."
+      : "",
+  );
 
-  const handleCreateRoom = (e: SubmitEvent) => {
+  async function submit(e: SubmitEvent) {
     e.preventDefault();
-    if (!roomName.trim()) return;
-
-    setIsLoading(true);
-
-    const roomId = Math.random().toString(36).substring(2, 10);
-    fetch(`${PARTYKIT_URL}/parties/main/${roomId}`, {
-      method: "POST",
-      body: roomName,
-    }).then(() => (location.hash = `#roomId=${roomId}`));
-  };
+    if (pending) return;
+    const value = (joining ? invite : roomName).trim();
+    if (!value)
+      return setError(
+        joining
+          ? "Enter a room code or invite link."
+          : "Give your room a name first.",
+      );
+    const id = joining ? readInvite(value) : createCode();
+    if (!id)
+      return setError("Check the room code or paste the full invite link.");
+    setError("");
+    setPending(true);
+    try {
+      const response = await fetch(`${PARTYKIT_URL}/parties/main/${id}`, {
+        ...(joining ? { cache: "no-store" } : { method: "POST", body: value }),
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!response.ok) throw new Error();
+      const room = (await response.json()) as { roomName: string };
+      if (!room.roomName)
+        return setError("Room not found. Check the code and try again.");
+      location.hash = "#roomId=" + id;
+    } catch {
+      setError(
+        "Couldn’t reach the party. Check your connection and try again.",
+      );
+    } finally {
+      setPending(false);
+    }
+  }
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-linear-to-br from-green-900 via-green-800 to-emerald-900 relative overflow-hidden">
-      <div className="absolute top-10 left-10 text-white/20 animate-pulse">
-        <Snowflake size={48} />
-      </div>
-      <div className="absolute bottom-20 right-20 text-white/20 animate-pulse delay-700">
-        <Snowflake size={64} />
-      </div>
-      <div className="absolute top-1/4 right-10 text-white/10">
-        <Snowflake size={32} />
-      </div>
-
-      <div className="z-10 w-full max-w-md p-8 bg-white rounded-2xl shadow-2xl border-t-4 border-red-600">
-        <div className="flex flex-col items-center mb-6">
-          <div className="p-3 bg-red-100 rounded-full mb-4">
-            <TreePine className="w-10 h-10 text-red-600" />
-          </div>
-          <h1 className="text-3xl font-bold text-gray-800 text-center">
-            Christmas Tree App
-          </h1>
-          <p className="text-gray-500 mt-2 text-center">
-            Gather around the digital tree. Create a room to start decorating
-            with friends.
-          </p>
-        </div>
-
-        <form onSubmit={handleCreateRoom} className="space-y-6">
-          <div>
-            <label
-              htmlFor="roomName"
-              className="block text-sm font-medium text-gray-700 mb-2"
-            >
-              Room Name
-            </label>
-            <input
-              id="roomName"
-              type="text"
-              required
-              placeholder="e.g. The Griswold Family Christmas"
-              value={roomName}
-              onChange={(e) => setRoomName(e.target.value)}
-              className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none transition-all placeholder-gray-400"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={isLoading || !roomName}
-            className={`w-full flex items-center justify-center py-3 px-4 rounded-lg text-white font-semibold shadow-lg transition-all transform hover:-translate-y-0.5
-              ${
-                isLoading
-                  ? "bg-gray-400 cursor-not-allowed"
-                  : "bg-red-600 hover:bg-red-700 hover:shadow-red-500/30"
-              }`}
-          >
-            {isLoading ? (
-              <span className="flex items-center gap-2">
-                <Loader2 className="animate-spin h-5 w-5" /> Creating...
-              </span>
+    <main className="home">
+      <section>
+        <h1>
+          Let’s trim
+          <br />
+          the tree!
+        </h1>
+        <p className="intro">
+          Invite friends to paint ornaments and hang them on a shared Christmas
+          tree.
+        </p>
+        <form onSubmit={submit}>
+          <label htmlFor="room">
+            {joining ? "Room code or invite link" : "Room name"}
+          </label>
+          <input
+            ref={field}
+            id="room"
+            type="text"
+            autoComplete="off"
+            maxLength={joining ? 1024 : 60}
+            required
+            disabled={pending}
+            placeholder={
+              joining
+                ? "Enter a code or paste a link"
+                : "e.g. Christmas at Sam’s"
+            }
+            value={joining ? invite : roomName}
+            onChange={(e) => {
+              setError("");
+              (joining ? setInvite : setRoomName)(e.target.value);
+            }}
+          />
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          <button className="primary" disabled={pending}>
+            {pending ? (
+              <>
+                <LoaderCircle className="spin" />
+                {joining ? "Joining…" : "Creating…"}
+              </>
             ) : (
-              "Create Room"
+              <>
+                {joining ? "Join room" : "Create room"}
+                <ArrowRight />
+              </>
             )}
           </button>
+          <p className="switch">
+            {joining ? "Starting your own?" : "Already invited?"}{" "}
+            <button
+              type="button"
+              className="link"
+              disabled={pending}
+              onClick={() => {
+                setJoining(!joining);
+                setError("");
+                field.current?.focus();
+              }}
+            >
+              {joining ? "Create a room" : "Join a room"}
+            </button>
+          </p>
         </form>
-      </div>
-    </div>
+      </section>
+      <img
+        className="print"
+        src={import.meta.env.BASE_URL + "christmas-print.svg"}
+        alt="A cat reaching for a bauble on a Christmas tree."
+      />
+    </main>
   );
 }

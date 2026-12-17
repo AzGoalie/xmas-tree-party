@@ -5,21 +5,27 @@ export type OrnamentShape =
   | "cone"
   | "icosphere";
 
-export interface OrnamentData {
-  id: string;
+export interface Design {
   name: string;
   shape: OrnamentShape;
   baseColor: string;
-  textureDataUrl: string; // Base64 image from canvas
+  textureDataUrl: string; // Transparent paint layer, opaque on older ornaments
+}
+
+export interface PlacedOrnament extends Design {
+  id: string;
   position: [number, number, number];
 }
 
-export type AppMode = "viewing" | "workshop" | "placing";
+export interface OrnamentData extends PlacedOrnament {
+  access: "mine" | "guest" | "shared";
+  textureVersion: 1 | 2;
+}
 
 export interface DrawingToolState {
   color: string;
   brushSize: number;
-  mode: "brush" | "eraser";
+  mode: "brush" | "eraser" | "star" | "heart" | "snowflake";
 }
 
 export interface ConnectedMessage {
@@ -28,16 +34,23 @@ export interface ConnectedMessage {
   ornaments: OrnamentData[];
 }
 
-export interface OrnamentMessage {
-  type: "ornament";
-  data: OrnamentData;
-}
-
-export interface CursorMessage {
-  type: "cursor";
+export type Move = {
+  type: "move";
   id: string;
-  x: number;
-  y: number;
-}
+  position: PlacedOrnament["position"];
+};
+export type Removal = { type: "delete"; id: string };
+export type Change =
+  | { type: "create"; data: PlacedOrnament }
+  | { type: "edit"; id: string; data: Design }
+  | Move
+  | Removal;
 
-export type Message = ConnectedMessage | OrnamentMessage | CursorMessage;
+export type ClientMessage = { type: "join"; key: string } | Change;
+
+export type Message =
+  | ConnectedMessage
+  | { type: "ornament"; data: OrnamentData; saved: boolean }
+  | Move
+  | Removal
+  | { type: "rejected"; id: string; current?: OrnamentData };

@@ -1,177 +1,287 @@
-import {
-  Environment,
-  Html,
-  OrbitControls,
-  Sparkles,
-  Stars,
-  TransformControls,
-} from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
-import { Move } from "lucide-react";
-import { useRef, useState } from "react";
-import * as THREE from "three";
-import type { OrnamentData } from "../types.ts";
-import Ornament from "./Ornament.tsx";
-import { ChristmasTree } from "./Tree.tsx";
+import {
+  ChevronDown,
+  ChevronUp,
+  CircleHelp,
+  Minus,
+  Plus,
+  RotateCcw,
+  Rotate3D,
+  MoveVertical,
+  Pencil,
+  ZoomIn,
+  Move,
+} from "lucide-react";
+import { useImperativeHandle, useState, type Ref } from "react";
+import type { OrnamentData } from "../types";
+import { canopy, spinTarget, type OrnamentSelection } from "../placement";
+import { homeDistance } from "../treeView";
+import { useTreeGestures } from "./useTreeGestures";
+import TreeCamera, { canvasScale } from "./TreeCamera";
+import Dialog from "./Dialog";
+import Ornament from "./Ornament";
+import { ChristmasTree } from "./Tree";
+import "./Interior.css";
 
-interface TreeSceneProps {
+export interface TreeView {
+  show: (position: OrnamentData["position"], inspect?: boolean) => void;
+}
+interface SceneProps {
+  ref: Ref<TreeView>;
   ornaments: OrnamentData[];
-  onUpdateOrnamentPosition: (
-    id: string,
-    position: [number, number, number],
-  ) => void;
+  selection?: OrnamentSelection;
+  onSelect: (selection?: OrnamentSelection) => void;
+  onPlace: (id: string, position: OrnamentData["position"]) => void;
+  onRotate: (angle: number) => void;
 }
 
 export default function TreeScene({
+  ref,
   ornaments,
-  onUpdateOrnamentPosition,
-}: TreeSceneProps) {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-
-  const handlePointerMissed = () => {
-    setSelectedId(null);
-  };
-
-  return (
-    <div className="relative w-full h-screen bg-slate-900 overflow-hidden text-sans">
-      {selectedId && (
-        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 bg-black/60 backdrop-blur text-white px-4 py-2 rounded-full text-sm pointer-events-none z-10 flex items-center gap-2">
-          <Move size={16} />
-          Dragging enabled along axes
-        </div>
-      )}
-
-      <Canvas
-        shadows
-        camera={{ position: [0, 5, 12], fov: 45 }}
-        onPointerMissed={handlePointerMissed}
-      >
-        <OrbitControls
-          makeDefault
-          minPolarAngle={0}
-          maxPolarAngle={Math.PI / 2 - 0.1}
-          maxDistance={25}
-          minDistance={4}
-        />
-
-        <Environment preset="apartment" blur={0.8} />
-        <ambientLight intensity={0.4} color="#d1d5db" />
-        <hemisphereLight
-          intensity={0.5}
-          color="#ffffff"
-          groundColor="#000000"
-        />
-        <color attach="background" args={["#0f172a"]} />
-        <fog attach="fog" args={["#0f172a", 20, 60]} />
-
-        <Stars
-          radius={100}
-          depth={50}
-          count={5000}
-          factor={4}
-          saturation={0}
-          fade
-          speed={0.5}
-        />
-        <Sparkles
-          count={300}
-          scale={[20, 20, 20]}
-          size={6}
-          speed={0.3}
-          opacity={0.7}
-          color="#ffffff"
-          position={[0, 5, 0]}
-        />
-
-        <ChristmasTree />
-
-        <group>
-          {ornaments.map((ornament) => (
-            <InteractiveOrnament
-              key={ornament.id}
-              data={ornament}
-              isSelected={selectedId === ornament.id}
-              onSelect={() => setSelectedId(ornament.id)}
-              onMoveEnd={(pos) => onUpdateOrnamentPosition(ornament.id, pos)}
-            />
-          ))}
-        </group>
-
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.01, 0]}>
-          <circleGeometry args={[50, 64]} />
-          <meshStandardMaterial color="#e2e8f0" roughness={1} metalness={0} />
-        </mesh>
-      </Canvas>
-    </div>
-  );
-}
-
-const InteractiveOrnament = ({
-  data,
-  isSelected,
+  selection,
   onSelect,
-  onMoveEnd,
-}: {
-  data: OrnamentData;
-  isSelected: boolean;
-  onSelect: () => void;
-  onMoveEnd: (pos: [number, number, number]) => void;
-}) => {
-  const meshRef = useRef<THREE.Object3D>(null!);
-  const [hovered, setHovered] = useState(false);
-
-  // When drag ends, update global state
-  const handleTransformEnd = () => {
-    if (meshRef.current) {
-      const { x, y, z } = meshRef.current.position;
-      onMoveEnd([x, y, z]);
-    }
-  };
+  onRotate,
+  onPlace,
+}: SceneProps) {
+  const [hover, setHover] = useState<string>();
+  const [help, setHelp] = useState(false);
+  const [zoomed, setZoomed] = useState(false);
+  const selected = selection?.id;
+  const movable =
+    selected && ornaments.find((o) => o.id === selected)?.access !== "guest";
+  const spinning = spinTarget(selection, hover);
+  const {
+    controls,
+    canvas,
+    surface,
+    preview,
+    pressBranch,
+    pressOrnament,
+    down,
+    move,
+    up,
+    lost,
+  } = useTreeGestures(ornaments, selected, onSelect, onPlace);
+  useImperativeHandle(
+    ref,
+    () => ({
+      show(position, inspect = false) {
+        controls.current?.focus(position, inspect);
+      },
+    }),
+    [controls],
+  );
 
   return (
     <>
-      {isSelected && (
-        <TransformControls
-          object={meshRef}
-          mode="translate"
-          onMouseUp={handleTransformEnd}
-        />
-      )}
-
-      <group
-        ref={meshRef}
-        position={data.position}
-        scale={0.25}
-        onClick={(e) => {
-          e.stopPropagation();
-          onSelect();
-        }}
-        onPointerOver={(e) => {
-          e.stopPropagation();
-          setHovered(true);
-          document.body.style.cursor = "pointer";
-        }}
-        onPointerOut={() => {
-          setHovered(false);
-          document.body.style.cursor = "auto";
+      <div
+        className="scene"
+        style={{
+          cursor: preview
+            ? preview.position
+              ? "grabbing"
+              : "not-allowed"
+            : hover
+              ? "pointer"
+              : movable
+                ? "crosshair"
+                : "grab",
         }}
       >
-        <Ornament
-          shape={data.shape}
-          baseColor={data.baseColor}
-          textureDataUrl={data.textureDataUrl}
-          hovered={hovered}
-          selected={isSelected}
-        />
-
-        {hovered && !isSelected && (
-          <Html position={[0, 2, 0]} center>
-            <div className="bg-black/40 backdrop-blur-md p-4 rounded-xl border border-white/10 text-white pointer-events-auto shadow-xl text-xs font-bold whitespace-nowrap">
-              {data.name}
-            </div>
-          </Html>
+        <div className="interior" aria-hidden="true">
+          <div className="wall" />
+          <div className="floor" />
+        </div>
+        <div
+          className="tree-canvas"
+          style={{ height: canvasScale * 100 + "%" }}
+          ref={canvas}
+          onContextMenu={(e) => e.preventDefault()}
+          onPointerDown={down}
+          onPointerMove={move}
+          onPointerUp={(e) => {
+            setHover(undefined);
+            up(e);
+          }}
+          onPointerCancel={lost}
+          onLostPointerCapture={lost}
+        >
+          <Canvas
+            camera={{ position: [0, 2.35, 12], fov: 38 }}
+            dpr={[1, 2]}
+            frameloop="demand"
+          >
+            <TreeCamera
+              ref={controls}
+              onChange={(angle, distance) => {
+                const close = distance < homeDistance - 0.001;
+                if (close !== zoomed) setZoomed(close);
+                onRotate(angle);
+              }}
+            />
+            <hemisphereLight
+              intensity={1.65}
+              color="#fff6eb"
+              groundColor="#97b6ff"
+            />
+            <directionalLight position={[4, 7, 5]} intensity={2.1} />
+            <directionalLight
+              position={[-3, 3, -4]}
+              intensity={1.8}
+              color="#ffe097"
+            />
+            <ChristmasTree />
+            {/* The continuous outer surface catches taps between individual branch tips. */}
+            <mesh
+              ref={surface}
+              position-y={canopy.centerY}
+              onPointerOver={(e) => e.stopPropagation()}
+              onPointerDown={pressBranch}
+            >
+              <cylinderGeometry
+                args={[
+                  canopy.topRadius,
+                  canopy.bottomRadius,
+                  canopy.height,
+                  64,
+                  1,
+                  true,
+                ]}
+              />
+              <meshBasicMaterial visible={false} />
+            </mesh>
+            {ornaments.map((o) => {
+              const position =
+                preview?.id === o.id && preview.position
+                  ? preview.position
+                  : o.position;
+              return (
+                <group
+                  key={o.id}
+                  position={position}
+                  scale={0.47}
+                  rotation-y={Math.atan2(position[0], position[2])}
+                  onPointerDown={(e) => pressOrnament(e, o)}
+                  onPointerOver={(e) => {
+                    e.stopPropagation();
+                    if (!selected && !e.buttons && e.pointerType !== "touch")
+                      setHover(o.id);
+                  }}
+                  onPointerOut={() => setHover(undefined)}
+                >
+                  <Ornament
+                    {...o}
+                    hovered={!preview && hover === o.id}
+                    selected={selected === o.id}
+                    spin={
+                      spinning === o.id
+                        ? selected
+                          ? "select"
+                          : "hover"
+                        : undefined
+                    }
+                  />
+                </group>
+              );
+            })}
+          </Canvas>
+        </div>
+      </div>
+      <div className="view-controls" role="group" aria-label="Tree view">
+        {zoomed && (
+          <>
+            <button
+              aria-label="Pan up"
+              title="Pan up"
+              onClick={() => controls.current?.pan(0.65)}
+            >
+              <ChevronUp />
+            </button>
+            <button
+              aria-label="Pan down"
+              title="Pan down"
+              onClick={() => controls.current?.pan(-0.65)}
+            >
+              <ChevronDown />
+            </button>
+          </>
         )}
-      </group>
+        <button
+          aria-label="Zoom in"
+          title="Zoom in"
+          onClick={() => controls.current?.zoom(0.82)}
+        >
+          <Plus />
+        </button>
+        <button
+          aria-label="Zoom out"
+          title="Zoom out"
+          onClick={() => controls.current?.zoom(1.22)}
+        >
+          <Minus />
+        </button>
+        <button
+          aria-label="Reset view"
+          title="Reset view"
+          onClick={() => controls.current?.reset()}
+        >
+          <RotateCcw />
+        </button>
+        <button
+          aria-label="Tree controls"
+          title="Tree controls"
+          onClick={() => setHelp(true)}
+        >
+          <CircleHelp />
+        </button>
+      </div>
+      {help && (
+        <Dialog title="Tree controls" onClose={() => setHelp(false)}>
+          <div className="steps">
+            <div>
+              <Rotate3D />
+              <p>
+                <strong>Rotate and tilt</strong>Drag the tree with your mouse or
+                one finger, even when zoomed in.
+              </p>
+            </div>
+            <div>
+              <MoveVertical />
+              <p>
+                <strong>Pan up or down</strong>Hold Shift while dragging, drag
+                with the right mouse button, or slide two fingers up or down.
+              </p>
+            </div>
+            <div>
+              <ZoomIn />
+              <p>
+                <strong>Look closer</strong>Scroll over a branch or pinch to
+                zoom. Double-click or double-tap an ornament to bring it into
+                focus.
+              </p>
+            </div>
+            <div>
+              <Move />
+              <p>
+                <strong>Move your ornaments</strong>Drag an ornament or select
+                it and tap a branch. Use the arrow keys for small adjustments.
+                Anyone can move older shared ornaments.
+              </p>
+            </div>
+            <div>
+              <Pencil />
+              <p>
+                <strong>Come back to your work</strong>Use this browser to edit
+                or delete your ornaments. Clearing site data removes your
+                access.
+              </p>
+            </div>
+          </div>
+          <button className="primary" onClick={() => setHelp(false)}>
+            Got it
+          </button>
+        </Dialog>
+      )}
     </>
   );
-};
+}

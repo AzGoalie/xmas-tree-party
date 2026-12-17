@@ -1,225 +1,213 @@
-import React, { useEffect, useRef, useState } from "react";
-import { Music, Pause, SkipForward, Volume2, VolumeX } from "lucide-react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import {
+  ChevronDown,
+  Music,
+  Pause,
+  Play,
+  SkipForward,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
+import { defaultMusic, readMusic, saveMusic, shouldResume } from "../music";
 
-const prefix = (name: string) => `${import.meta.env.BASE_URL}/music/${name}`;
-
-const PLAYLIST = [
-  {
-    title: "Jingle Bells",
-    artist: "Kevin MacLeod",
-    src: prefix("Jingle%20Bells%20Calm.mp3"),
-  },
-  {
-    title: "Deck the Halls",
-    artist: "Kevin MacLeod",
-    src: prefix("Deck%20the%20Halls%20A.mp3"),
-  },
-  {
-    title: "We Wish You a Merry Christmas",
-    artist: "Kevin MacLeod",
-    src: prefix("We%20Wish%20You.mp3"),
-  },
-  {
-    title: "Sugar Plum Fairy",
-    artist: "Kevin MacLeod",
-    src: prefix("Dance%20of%20the%20Sugar%20Plum%20Fairy.mp3"),
-  },
+const tracks = [
+  "Jingle Bells Calm",
+  "Deck the Halls A",
+  "We Wish You",
+  "Dance of the Sugar Plum Fairy",
 ];
 
-const MusicPlayer: React.FC = () => {
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [isMuted, setIsMuted] = useState(false);
-  const [volume, setVolume] = useState(0.2);
-  const [currentTrackIndex, setCurrentTrackIndex] = useState(0);
-  const audioRef = useRef<HTMLAudioElement>(null);
-  const hasInteractedRef = useRef(false);
+export default function MusicPlayer() {
+  const audio = useRef<HTMLAudioElement>(null);
+  const player = useRef<HTMLDivElement>(null);
+  const fade = useRef(0);
+  const [saved] = useState(readMusic);
+  const [settings, setSettings] = useState(saved ?? defaultMusic);
+  const { volume, muted } = settings;
+  const [hint, setHint] = useState(!saved);
+  const [track, setTrack] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [error, setError] = useState(false);
 
-  const currentTrack = PLAYLIST[currentTrackIndex];
-
-  // Handle track changes
+  // Saving the initial silent state also records that the hint was shown.
+  useEffect(() => saveMusic(settings), [settings]);
   useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.src = currentTrack.src;
-      // If we are already playing or if this is an auto-advance, load and play
-      if (isPlaying) {
-        audioRef.current.load();
-        audioRef.current.play().catch((e) => console.error("Play error:", e));
-      } else {
-        // Just load if we are paused
-        audioRef.current.load();
-      }
-    }
-  }, [currentTrack.src, currentTrackIndex, isPlaying]);
+    if (!hint) return;
+    const timer = window.setTimeout(() => {
+      if (!player.current?.querySelector(".music-hint:focus")) setHint(false);
+    }, 7000);
+    return () => window.clearTimeout(timer);
+  }, [hint]);
 
-  // Initial volume setup & Auto-play on interaction
+  function play(index: number) {
+    const el = audio.current!;
+    setHint(false);
+    setError(false);
+    cancelAnimationFrame(fade.current);
+    const src = import.meta.env.BASE_URL + "music/" + tracks[index] + ".mp3";
+    if (el.getAttribute("src") !== src || el.error) el.src = src;
+    setTrack(index);
+    el.volume = 0;
+    el.play().catch((e) => {
+      if (e.name !== "AbortError") {
+        setPlaying(false);
+        setError(true);
+      }
+    });
+  }
+
+  function onPlaying() {
+    const el = audio.current!;
+    if (el.paused) return;
+    setSettings((prev) => ({ ...prev, enabled: true }));
+    // A volume adjustment during loading takes precedence over the fade.
+    if (el.muted || el.volume !== 0) return;
+    cancelAnimationFrame(fade.current);
+    const start = performance.now();
+    function step(now: number) {
+      const progress = Math.max(0, Math.min(1, (now - start) / 1000));
+      el.volume = volume * progress;
+      if (progress < 1) fade.current = requestAnimationFrame(step);
+    }
+    fade.current = requestAnimationFrame(step);
+  }
+
+  const resume = useEffectEvent(() => play(track));
   useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.volume = volume;
+    if (!shouldResume(saved)) return;
+    const controller = new AbortController();
+    const options = { capture: true, signal: controller.signal };
+    function firstInteraction(e: Event) {
+      if (
+        e instanceof KeyboardEvent &&
+        (e.repeat ||
+          e.ctrlKey ||
+          e.metaKey ||
+          e.altKey ||
+          ["Tab", "Shift", "Escape", "CapsLock"].includes(e.key))
+      )
+        return;
+      if (
+        e instanceof PointerEvent &&
+        (e.button !== 0 ||
+          (e.type === "pointerdown" && e.pointerType !== "mouse") ||
+          (e.type === "pointerup" && e.pointerType === "mouse"))
+      )
+        return;
+      controller.abort();
+      // The music buttons handle their own gestures, including opening the menu.
+      if (!player.current?.contains(e.target as Node)) resume();
     }
+    document.addEventListener("pointerdown", firstInteraction, options);
+    document.addEventListener("pointerup", firstInteraction, options);
+    document.addEventListener("keydown", firstInteraction, options);
+    document.addEventListener("click", firstInteraction, options);
+    return () => controller.abort();
+  }, [saved]);
 
-    const attemptAutoPlay = () => {
-      if (hasInteractedRef.current) return;
-      hasInteractedRef.current = true;
-
-      if (audioRef.current && audioRef.current.paused) {
-        const playPromise = audioRef.current.play();
-        if (playPromise !== undefined) {
-          playPromise
-            .then(() => setIsPlaying(true))
-            .catch((e) => console.log("Auto-play blocked or interrupted:", e));
-        }
-      }
-
-      // Clean up listeners once interaction has occurred
-      document.removeEventListener("click", attemptAutoPlay);
-      document.removeEventListener("keydown", attemptAutoPlay);
-      document.removeEventListener("touchstart", attemptAutoPlay);
-    };
-
-    document.addEventListener("click", attemptAutoPlay);
-    document.addEventListener("keydown", attemptAutoPlay);
-    document.addEventListener("touchstart", attemptAutoPlay);
-
+  useEffect(() => {
+    const el = audio.current;
     return () => {
-      document.removeEventListener("click", attemptAutoPlay);
-      document.removeEventListener("keydown", attemptAutoPlay);
-      document.removeEventListener("touchstart", attemptAutoPlay);
+      cancelAnimationFrame(fade.current);
+      el?.pause();
     };
-  }, [volume]);
+  }, []);
 
-  const togglePlay = () => {
-    if (!audioRef.current) return;
-
-    // Mark as interacted so autoplay logic doesn't interfere later
-    hasInteractedRef.current = true;
-
-    if (isPlaying) {
-      audioRef.current.pause();
-      setIsPlaying(false);
+  function toggle() {
+    if (audio.current!.paused) {
+      if (muted) changeVolume(volume);
+      play(track);
     } else {
-      audioRef.current
-        .play()
-        .then(() => setIsPlaying(true))
-        .catch((error) => {
-          console.error("Audio play failed:", error);
-          setIsPlaying(false);
-        });
+      audio.current!.pause();
+      cancelAnimationFrame(fade.current);
+      setSettings((prev) => ({ ...prev, enabled: false }));
     }
-  };
+  }
 
-  const playNext = () => {
-    setCurrentTrackIndex((prev) => (prev + 1) % PLAYLIST.length);
-    setIsPlaying(true);
-  };
+  function changeVolume(value: number) {
+    cancelAnimationFrame(fade.current);
+    // Keep the last audible volume so unmuting can restore it.
+    audio.current!.muted = value === 0;
+    audio.current!.volume = value;
+    setSettings((prev) => ({
+      ...prev,
+      volume: value || prev.volume,
+      muted: value === 0,
+    }));
+  }
 
-  const toggleMute = () => {
-    if (!audioRef.current) return;
-    const nextMuted = !isMuted;
-    audioRef.current.muted = nextMuted;
-    setIsMuted(nextMuted);
-
-    // If unmuting and volume is zero, set to default
-    if (!nextMuted && volume === 0) {
-      setVolume(0.2);
-      audioRef.current.volume = 0.2;
-    }
-  };
-
-  const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newVol = parseFloat(e.target.value);
-    setVolume(newVol);
-
-    if (audioRef.current) {
-      audioRef.current.volume = newVol;
-      // Unmute if dragging slider
-      if (newVol > 0 && isMuted) {
-        audioRef.current.muted = false;
-        setIsMuted(false);
-      }
-    }
-  };
-
+  const next = (track + 1) % tracks.length;
+  const label = muted
+    ? "Unmute and play Christmas music"
+    : playing
+      ? "Pause Christmas music"
+      : "Play Christmas music";
   return (
-    <div className="fixed bottom-6 left-6 z-50 flex items-center gap-2 pointer-events-auto">
+    <div className="music" ref={player}>
       <audio
-        ref={audioRef}
-        onEnded={playNext}
-        preload="auto"
-        crossOrigin="anonymous"
+        ref={audio}
+        muted={muted}
+        onPlay={() => setPlaying(true)}
+        onPlaying={onPlaying}
+        onPause={() => setPlaying(false)}
+        onEnded={() => play(next)}
       />
-
-      <div
-        className={`flex items-center gap-2 p-2 rounded-full transition-all duration-300 ${isPlaying ? "bg-white/90 shadow-xl border border-red-100 pr-3" : ""}`}
+      <button
+        className="music-toggle"
+        aria-label={label}
+        title={label}
+        onClick={() => (playing && muted ? changeVolume(volume) : toggle())}
       >
+        {muted ? <VolumeX /> : playing ? <Pause /> : <Music />}
+      </button>
+      <button
+        className="music-options"
+        aria-label="Music controls"
+        title="Track and volume"
+        popoverTarget="player"
+        onClick={() => setHint(false)}
+      >
+        <ChevronDown />
+      </button>
+      {(hint || error) && (
         <button
-          onClick={togglePlay}
-          className={`w-12 h-12 flex items-center justify-center rounded-full shadow-lg transition-transform hover:scale-105 ${
-            isPlaying
-              ? "bg-red-600 text-white hover:bg-red-700"
-              : "bg-white text-red-600 hover:bg-red-50"
-          }`}
-          title={isPlaying ? "Pause Music" : "Play Christmas Music"}
+          className="music-hint"
+          onClick={toggle}
+          onBlur={() => setHint(false)}
         >
-          {isPlaying ? (
-            <Pause size={20} fill="currentColor" />
-          ) : (
-            <Music size={20} />
-          )}
+          <Play /> {error ? "Couldn’t play. Retry?" : "Play Christmas music?"}
         </button>
-
-        {isPlaying && (
-          <div className="flex items-center gap-3 ml-1">
-            <div className="flex flex-col w-32">
-              <span
-                className="text-[10px] font-bold text-red-800 uppercase tracking-wider truncate"
-                title={currentTrack.title}
-              >
-                {currentTrack.title}
-              </span>
-              <span
-                className="text-[9px] text-red-600 truncate"
-                title={currentTrack.artist}
-              >
-                {currentTrack.artist}
-              </span>
-
-              <div className="flex items-center gap-2 mt-1">
-                <button
-                  onClick={toggleMute}
-                  className="text-slate-400 hover:text-slate-700 transition"
-                  title={isMuted ? "Unmute" : "Mute"}
-                >
-                  {isMuted || volume === 0 ? (
-                    <VolumeX size={14} />
-                  ) : (
-                    <Volume2 size={14} />
-                  )}
-                </button>
-                <input
-                  type="range"
-                  min="0"
-                  max="1"
-                  step="0.01"
-                  value={isMuted ? 0 : volume}
-                  onChange={handleVolumeChange}
-                  className="w-full h-1 bg-red-200 rounded-lg appearance-none cursor-pointer accent-red-600"
-                  title="Volume"
-                />
-              </div>
-            </div>
-
-            <button
-              onClick={playNext}
-              className="p-1.5 text-red-400 hover:text-red-700 hover:bg-red-50 rounded-full transition"
-              title="Next Song"
-            >
-              <SkipForward size={16} fill="currentColor" />
-            </button>
-          </div>
-        )}
+      )}
+      <div id="player" popover="auto">
+        <strong>{tracks[track]}</strong>
+        <small>Kevin MacLeod</small>
+        <div className="row">
+          <button aria-label={playing ? "Pause" : "Play"} onClick={toggle}>
+            {playing ? <Pause /> : <Play />}
+          </button>
+          <button
+            aria-label="Next track"
+            onClick={() => (playing ? play(next) : setTrack(next))}
+          >
+            <SkipForward />
+          </button>
+          <button
+            aria-label={muted ? "Unmute" : "Mute"}
+            onClick={() => changeVolume(muted ? volume : 0)}
+          >
+            {muted ? <VolumeX /> : <Volume2 />}
+          </button>
+          <input
+            type="range"
+            aria-label="Music volume"
+            value={muted ? 0 : volume}
+            min="0"
+            max="1"
+            step=".01"
+            onChange={(e) => changeVolume(e.target.valueAsNumber)}
+          />
+        </div>
       </div>
     </div>
   );
-};
-
-export default MusicPlayer;
+}

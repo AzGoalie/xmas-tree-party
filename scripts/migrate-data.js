@@ -1,38 +1,27 @@
 #!/usr/bin/env node
 
-import { readFileSync } from "fs";
+// Offline preview only. PartyServer migrates existing rooms on first load.
+import { readFileSync } from "node:fs";
+import { migrateOrnaments } from "../src/migrateOrnaments.ts";
 
-async function main() {
-  const [, , roomName, filePath, url] = process.argv;
-  if (!roomName || !filePath || !url) {
-    console.error("Usage: node migrate-data.js <roomName> <file.json> <url>");
-    process.exit(1);
-  }
-
-  const data = JSON.parse(readFileSync(filePath, "utf-8"));
-  if (!Array.isArray(data.ornaments)) {
-    console.error("The JSON file hass no 'ornaments' array.");
-    process.exit(1);
-  }
-
-  let res = await fetch(url, {
-    method: "POST",
-    body: roomName,
-  });
-
-  if (!res.ok) {
-    console.error("Failed to set the room name");
-    process.exit(1);
-  }
-
-  res = await fetch(url, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data.ornaments),
-  });
-
-  console.log(`${res.status} ${res.statusText}`);
-  if (!res.ok) process.exit(1);
+const [path, ...extra] = process.argv.slice(2);
+if (!path || extra.length) {
+  console.error("Usage: node scripts/migrate-data.js <room-export.json>");
+  process.exit(1);
 }
-
-main();
+const { roomName, ornaments } = JSON.parse(readFileSync(path, "utf8"));
+if (!Array.isArray(ornaments))
+  throw new Error("Expected a room export with ornaments");
+const changes = migrateOrnaments(ornaments);
+console.log(
+  `Dry run for ${roomName}: ${changes.length} of ${ornaments.length} ornaments would be updated.`,
+);
+const coords = (p) => p?.map((value) => value.toFixed(2)).join(", ");
+console.table(
+  changes.map((o) => ({
+    id: o.id,
+    textureVersion: o.textureVersion,
+    original: coords(o.originalPosition ?? o.position),
+    projected: coords(o.position),
+  })),
+);

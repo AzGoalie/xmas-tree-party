@@ -1,339 +1,314 @@
-import React, { useRef, useState } from "react";
-import type {
-  DrawingToolState,
-  OrnamentData,
-  OrnamentShape,
-} from "../types.ts";
-import DrawingCanvas, { type DrawingCanvasHandle } from "./DrawingCanvas";
+import { useCallback, useRef, useState } from "react";
 import {
+  Box,
   Check,
+  Circle,
+  Cone,
+  Diamond,
   Eraser,
-  PaintBucket,
-  Palette,
-  Tag,
+  Gem,
+  Heart,
+  Paintbrush,
+  Redo2,
+  Rotate3D,
+  Snowflake,
+  Star,
   Trash2,
   Undo2,
-  X,
+  TreePine,
 } from "lucide-react";
 import { Canvas } from "@react-three/fiber";
-import { OrbitControls, Stage } from "@react-three/drei";
-import Ornament from "./Ornament.tsx";
+import { OrbitControls } from "@react-three/drei";
+import type { Design, DrawingToolState, OrnamentShape } from "../types";
+import Dialog from "./Dialog";
+import Ornament from "./Ornament";
+import DrawingCanvas, { type DrawingCanvasHandle } from "./DrawingCanvas";
+import "./workshop.css";
 
-interface WorkshopProps {
-  onCancel: () => void;
-  onSave: (data: OrnamentData) => void;
-}
-
-const SHAPES: { id: OrnamentShape; label: string }[] = [
-  { id: "sphere", label: "Classic Bauble" },
-  { id: "box", label: "Gift Box" },
-  { id: "octahedron", label: "Crystal Drop" },
-  { id: "cone", label: "Pine Cone" },
-  { id: "icosphere", label: "Star Sphere" },
-];
-
-const BRUSH_COLORS = [
-  "#ffffff",
-  "#000000",
-  "#dc2626",
-  "#16a34a",
-  "#ca8a04",
-  "#2563eb",
-  "#9333ea",
-];
-
-const BASE_COLORS = [
-  "#dc2626",
-  "#16a34a",
-  "#ca8a04",
-  "#1e3a8a",
-  "#581c87",
-  "#f3f4f6",
-  "#1f2937",
-];
-
-const Workshop: React.FC<WorkshopProps> = ({ onCancel, onSave }) => {
-  const [shape, setShape] = useState<OrnamentShape>("sphere");
-  const [textureUrl, setTextureUrl] = useState<string>("");
-  const [name, setName] = useState("My Holiday Ornament");
-
-  const [baseColor, setBaseColor] = useState("#dc2626");
-
-  const [toolState, setToolState] = useState<DrawingToolState>({
-    color: "#ffffff",
-    brushSize: 5,
-    mode: "brush",
-  });
-
-  const canvasRef = useRef<DrawingCanvasHandle>(null);
-
-  const handleClear = () => {
-    canvasRef.current?.clear();
-  };
-
-  const handleUndo = () => {
-    canvasRef.current?.undo();
-  };
-
-  const handleSave = () => {
-    const angle = Math.random() * Math.PI * 2;
-    const height = 1 + Math.random() * 4;
-    const radius = 2.5 - height * 0.3;
-    const x = Math.cos(angle) * radius;
-    const z = Math.sin(angle) * radius;
-
-    const newOrnament: OrnamentData = {
-      id: crypto.randomUUID(),
-      name,
-      shape,
-      baseColor,
-      textureDataUrl: textureUrl,
-      position: [x, height, z],
-    };
-
-    onSave(newOrnament);
-  };
-
+const shapes = [
+  ["sphere", "Bauble", Circle],
+  ["box", "Box", Box],
+  ["octahedron", "Crystal", Diamond],
+  ["cone", "Cone", Cone],
+  ["icosphere", "Gem", Gem],
+] as const;
+const tools = [
+  ["brush", "Brush", Paintbrush],
+  ["eraser", "Eraser", Eraser],
+  ["star", "Star stamp", Star],
+  ["heart", "Heart stamp", Heart],
+  ["snowflake", "Snowflake stamp", Snowflake],
+] as const;
+const colors = {
+  Ruby: "#d9402b",
+  Amber: "#f5ad2d",
+  Pine: "#226547",
+  Aqua: "#459d90",
+  Blue: "#34639c",
+  Violet: "#8e5698",
+  Rose: "#f3818e",
+  White: "#ffffff",
+  Ink: "#202e2a",
+};
+function Swatches({
+  label,
+  color,
+  choose,
+}: {
+  label: string;
+  color: string;
+  choose: (value: string) => void;
+}) {
   return (
-    <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-      <div className="rounded-xl shadow-2xl w-full max-w-5xl h-[90vh] flex flex-col md:flex-row overflow-y-auto md:overflow-hidden border border-gray-800">
-        <div className="flex-col p-6 bg-gray-900 md:flex-1 md:flex md:overflow-y-auto min-h-min">
-          <div className="flex justify-between items-center mb-6 top-0 z-20  backdrop-blur py-2 -mt-2 md:static md:bg-transparent md:p-0 md:m-0 md:mb-6">
-            <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-              <Palette className="w-6 h-6 text-red-500" />
-              Ornament Workshop
-            </h2>
-            <button
-              onClick={onCancel}
-              className="p-2 hover:bg-gray-800 rounded-full text-gray-400 hover:text-white transition-colors"
-            >
-              <X className="w-6 h-6" />
-            </button>
-          </div>
-
-          <div className="flex-1 flex flex-col gap-6">
-            <div className="flex justify-center bg-gray-900 p-4 rounded-xl shadow-sm border border-gray-800">
-              <div className="w-full max-w-100">
-                <DrawingCanvas
-                  ref={canvasRef}
-                  toolState={toolState}
-                  baseColor={baseColor}
-                  onTextureUpdate={setTextureUrl}
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-4 p-4 bg-gray-900 rounded-lg border border-gray-800 shadow-sm">
-                <h3 className="font-semibold text-gray-300 flex items-center gap-2 text-sm uppercase tracking-wide">
-                  <PaintBucket className="w-4 h-4" /> Base Color
-                </h3>
-                <div className="flex flex-wrap gap-2 mb-4">
-                  {BASE_COLORS.map((c) => (
-                    <button
-                      key={c}
-                      onClick={() => setBaseColor(c)}
-                      className={`w-8 h-8 rounded-full border-2 transition-transform shadow-sm hover:scale-105 ${
-                        baseColor === c
-                          ? "border-white scale-110 ring-2 ring-offset-2 ring-offset-gray-900 ring-gray-400"
-                          : "border-gray-700"
-                      }`}
-                      style={{ backgroundColor: c }}
-                      title={c}
-                    />
-                  ))}
-                </div>
-
-                <div className="border-t border-gray-800 my-2"></div>
-
-                <div className="flex justify-between items-center mb-2">
-                  <h3 className="font-semibold text-gray-300 text-sm uppercase tracking-wide">
-                    Paint Tools
-                  </h3>
-                  <div className="flex gap-2 bg-gray-800 p-1 rounded-lg border border-gray-700">
-                    <button
-                      onClick={() =>
-                        setToolState((s) => ({ ...s, mode: "brush" }))
-                      }
-                      className={`p-1.5 rounded-md transition-all ${
-                        toolState.mode === "brush"
-                          ? "bg-gray-600 shadow text-white"
-                          : "text-gray-400 hover:text-gray-200"
-                      }`}
-                      title="Brush"
-                    >
-                      <Palette className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() =>
-                        setToolState((s) => ({ ...s, mode: "eraser" }))
-                      }
-                      className={`p-1.5 rounded-md transition-all ${
-                        toolState.mode === "eraser"
-                          ? "bg-gray-600 shadow text-white"
-                          : "text-gray-400 hover:text-gray-200"
-                      }`}
-                      title="Eraser"
-                    >
-                      <Eraser className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  {BRUSH_COLORS.map((c) => (
-                    <button
-                      key={c}
-                      onClick={() =>
-                        setToolState((s) => ({ ...s, color: c, mode: "brush" }))
-                      }
-                      className={`w-8 h-8 rounded-full border-2 transition-transform shadow-sm hover:scale-105 ${
-                        toolState.color === c && toolState.mode === "brush"
-                          ? "border-white scale-110 ring-2 ring-offset-2 ring-offset-gray-900 ring-gray-400"
-                          : "border-transparent"
-                      }`}
-                      style={{ backgroundColor: c }}
-                      title={c}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              <div className="space-y-4 p-4 bg-gray-900 rounded-lg border border-gray-800 shadow-sm flex flex-col justify-between">
-                <div>
-                  <h3 className="font-semibold text-gray-300 mb-3 text-sm uppercase tracking-wide">
-                    Brush Size
-                  </h3>
-                  <div className="flex items-center gap-3">
-                    <div className="w-2 h-2 rounded-full bg-gray-600"></div>
-                    <input
-                      type="range"
-                      min="2"
-                      max="40"
-                      value={toolState.brushSize}
-                      onChange={(e) =>
-                        setToolState((s) => ({
-                          ...s,
-                          brushSize: Number(e.target.value),
-                        }))
-                      }
-                      className="flex-1 h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-gray-200"
-                    />
-                    <div className="w-6 h-6 rounded-full bg-gray-700 border border-gray-600 flex items-center justify-center text-[10px] text-white font-bold">
-                      {toolState.brushSize}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex gap-2 mt-4 md:mt-0">
-                  <button
-                    onClick={handleUndo}
-                    className="flex-1 flex items-center justify-center gap-2 py-3 px-3 text-sm font-medium text-gray-300 bg-gray-800 hover:bg-gray-700 hover:text-white rounded-lg transition-colors border border-gray-700"
-                  >
-                    <Undo2 className="w-4 h-4" /> Undo
-                  </button>
-                  <button
-                    onClick={handleClear}
-                    className="flex-1 flex items-center justify-center gap-2 py-3 px-3 text-sm font-medium text-red-400 bg-red-900/20 hover:bg-red-900/40 rounded-lg transition-colors border border-red-900/30"
-                  >
-                    <Trash2 className="w-4 h-4" /> Clear
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="w-full md:w-80 bg-gray-900 p-6 flex flex-col border-l border-gray-800 text-white shrink-0">
-          <h3 className="text-lg font-semibold mb-4 text-gray-200 flex items-center gap-2">
-            <span>3D Preview</span>
-            <div className="h-px bg-gray-800 flex-1"></div>
-          </h3>
-
-          <div className="h-64 bg-black/40 rounded-xl overflow-hidden mb-6 shadow-inner ring-1 ring-white/10 relative group">
-            {textureUrl && (
-              <>
-                <Canvas
-                  shadows
-                  camera={{ position: [0, 2, 4], fov: 45 }}
-                  dpr={[1, 2]}
-                >
-                  <OrbitControls enablePan={false} />
-                  <Stage
-                    environment="night"
-                    intensity={0.6}
-                    adjustCamera={false}
-                  >
-                    <mesh position={[0, 0, 0]}>
-                      <Ornament
-                        shape={shape}
-                        baseColor={baseColor}
-                        textureDataUrl={textureUrl}
-                      />
-                    </mesh>
-                  </Stage>
-                  <ambientLight intensity={0.5} />
-                </Canvas>
-              </>
-            )}
-            <div className="absolute bottom-2 right-2 text-[10px] text-gray-400 bg-black/60 px-2 py-0.5 rounded backdrop-blur-sm pointer-events-none opacity-50 group-hover:opacity-100 transition-opacity">
-              Live Preview
-            </div>
-          </div>
-
-          <div className="space-y-6 flex-1 flex flex-col">
-            <div>
-              <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-wide">
-                Base Shape
-              </label>
-              <div className="grid grid-cols-3 gap-2">
-                {SHAPES.map((s) => (
-                  <button
-                    key={s.id}
-                    onClick={() => setShape(s.id)}
-                    className={`py-2 px-1 text-xs font-medium rounded-lg border transition-all ${
-                      shape === s.id
-                        ? "bg-green-600 border-green-500 text-white shadow-lg shadow-green-900/20"
-                        : "bg-gray-800 border-gray-700 text-gray-400 hover:bg-gray-700 hover:text-gray-200"
-                    }`}
-                  >
-                    {s.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-wide">
-                Ornament Name
-              </label>
-              <div className="relative group">
-                <Tag className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 group-focus-within:text-green-500 transition-colors" />
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  maxLength={30}
-                  className="w-full pl-9 pr-3 py-3 bg-gray-800 border border-gray-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-green-600 focus:border-transparent placeholder-gray-600 transition-all"
-                  placeholder="e.g. Grandma's Bauble"
-                />
-              </div>
-            </div>
-
-            <div className="flex-1 md:min-h-8"></div>
-
-            <button
-              onClick={handleSave}
-              className="w-full py-4 bg-green-600 hover:bg-green-500 text-white rounded-xl font-bold text-lg shadow-lg shadow-green-900/50 flex items-center justify-center gap-2 transition-all transform hover:scale-[1.02] hover:shadow-green-900/70 active:scale-[0.98]"
-            >
-              <Check className="w-6 h-6" />
-              Finish
-            </button>
-          </div>
-        </div>
-      </div>
+    <div className="swatches" role="group" aria-label={label}>
+      {Object.entries(colors).map(([name, hex]) => (
+        <button
+          key={name}
+          aria-label={label + " " + name}
+          title={name}
+          style={{ background: hex }}
+          aria-pressed={color === hex}
+          onClick={() => choose(hex)}
+        />
+      ))}
     </div>
   );
-};
+}
 
-export default Workshop;
+interface Props {
+  onCancel: () => void;
+  onSave: (data: Design) => void;
+  initial?: Design;
+  saving: boolean;
+  error: string;
+  offline: boolean;
+}
+
+export default function Workshop({
+  onCancel,
+  onSave,
+  offline,
+  initial,
+  saving,
+  error,
+}: Props) {
+  const [painting, setPainting] = useState(false);
+  const [rotating, setRotating] = useState(false);
+  const [shape, setShape] = useState<OrnamentShape>(initial?.shape ?? "sphere");
+  const [texture, setTexture] = useState<string | null>(
+    initial?.textureDataUrl ? null : "",
+  );
+  const [failed, setFailed] = useState(false);
+  const loadFailed = useCallback(() => setFailed(true), []);
+  const [name, setName] = useState(initial?.name ?? "");
+  const [base, setBase] = useState(initial?.baseColor ?? colors.Ruby);
+  const [tool, setTool] = useState<DrawingToolState>({
+    color: colors.White,
+    mode: "brush",
+    brushSize: 12,
+  });
+  const canvas = useRef<DrawingCanvasHandle>(null);
+
+  function hang() {
+    if (texture === null || saving || offline) return;
+    onSave({
+      shape,
+      baseColor: base,
+      name: name.trim() || "Holiday " + shapes.find(([s]) => s === shape)![1],
+      textureDataUrl: texture,
+    });
+  }
+
+  return (
+    <Dialog
+      className="workshop"
+      title={initial ? "Edit ornament" : "Ornament workshop"}
+      onClose={onCancel}
+      dismissOnBackdrop={false}
+    >
+      <div
+        inert={texture === null || saving}
+        className={painting ? "bench paint-mode" : "bench design-mode"}
+      >
+        <div className="design">
+          <div className="preview">
+            <Canvas
+              frameloop="demand"
+              camera={{ position: [0, 0.24, 2.95], fov: 36 }}
+              dpr={[1, 2]}
+            >
+              <OrbitControls
+                enablePan={false}
+                enableZoom={false}
+                onStart={() => setRotating(true)}
+                onEnd={() => setRotating(false)}
+              />
+              <hemisphereLight intensity={1.9} groundColor="#aabcdb" />
+              <directionalLight position={[3, 4, 4]} intensity={2} />
+              <directionalLight
+                position={[-3, 2, -2]}
+                intensity={2.8}
+                color="#ffe6c1"
+              />
+              <Ornament
+                spin="loop"
+                paused={rotating}
+                shape={shape}
+                baseColor={base}
+                textureDataUrl={texture ?? initial?.textureDataUrl}
+              />
+            </Canvas>
+            <span>
+              <Rotate3D />
+              Drag to rotate
+            </span>
+          </div>
+          <div className="mobile-tools">
+            <button aria-pressed={!painting} onClick={() => setPainting(false)}>
+              Shape & color
+            </button>
+            <button aria-pressed={painting} onClick={() => setPainting(true)}>
+              <Paintbrush />
+              Paint
+            </button>
+          </div>
+          <div>
+            <span className="label">Shape</span>
+            <div className="shapes">
+              {shapes.map(([s, label, Icon]) => (
+                <button
+                  key={s}
+                  aria-pressed={shape === s}
+                  onClick={() => setShape(s)}
+                >
+                  <Icon />
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <span className="label">Base color</span>
+            <Swatches label="Base" color={base} choose={setBase} />
+          </div>
+        </div>
+        <div className="painting">
+          <div>
+            <div className="tools">
+              {tools.map(([id, label, Icon]) => (
+                <button
+                  aria-label={label}
+                  key={id}
+                  title={label}
+                  aria-pressed={tool.mode === id}
+                  onClick={() => setTool({ ...tool, mode: id })}
+                >
+                  <Icon />
+                </button>
+              ))}
+              <button
+                aria-label="Undo"
+                title="Undo"
+                onClick={() => canvas.current?.undo()}
+              >
+                <Undo2 />
+              </button>
+              <button
+                aria-label="Redo"
+                title="Redo"
+                onClick={() => canvas.current?.redo()}
+              >
+                <Redo2 />
+              </button>
+              <button
+                aria-label="Clear painting"
+                title="Clear painting"
+                onClick={() => canvas.current?.clear()}
+              >
+                <Trash2 />
+              </button>
+            </div>
+            <div className={shape === "box" ? "box-guide" : undefined}>
+              <DrawingCanvas
+                ref={canvas}
+                tool={tool}
+                baseColor={base}
+                initialPaint={initial?.textureDataUrl}
+                onLoadError={loadFailed}
+                onPaint={setTexture}
+              />
+            </div>
+            <p>
+              {shape === "box"
+                ? "The middle square covers the front and back."
+                : shape === "cone"
+                  ? "Paint along the top edge to color the cone’s tip."
+                  : tool.mode === "brush" || tool.mode === "eraser"
+                    ? "The left and right edges meet at the back."
+                    : "Tap to stamp a " + tool.mode + " on your design."}
+            </p>
+          </div>
+          <div>
+            <span className="label">Paint color</span>
+            <Swatches
+              label="Paint"
+              color={tool.mode === "eraser" ? "" : tool.color}
+              choose={(color) =>
+                setTool({
+                  ...tool,
+                  color,
+                  mode: tool.mode === "eraser" ? "brush" : tool.mode,
+                })
+              }
+            />
+          </div>
+          <label className="size row">
+            Size
+            <input
+              type="range"
+              min={2}
+              max={38}
+              value={tool.brushSize}
+              onChange={(e) =>
+                setTool({ ...tool, brushSize: e.target.valueAsNumber })
+              }
+            />
+            <span>{tool.brushSize}</span>
+          </label>
+        </div>
+      </div>
+      {(failed || error) && (
+        <p role="alert">
+          {failed
+            ? "Couldn’t open the painting. Close the workshop and try again."
+            : error}
+        </p>
+      )}
+      <footer>
+        <input
+          type="text"
+          aria-label="Ornament name"
+          value={name}
+          disabled={saving}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={30}
+          placeholder="Name your ornament (optional)"
+        />
+        <button
+          className="primary"
+          onClick={hang}
+          disabled={offline || texture === null || saving}
+        >
+          {initial ? <Check /> : <TreePine />}
+          {offline
+            ? "Reconnecting…"
+            : saving
+              ? "Saving…"
+              : initial
+                ? "Save changes"
+                : "Hang on tree"}
+        </button>
+      </footer>
+    </Dialog>
+  );
+}

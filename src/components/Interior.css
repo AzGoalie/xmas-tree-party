@@ -1,0 +1,105 @@
+.interior {
+  position: absolute;
+  /* Keep the window above the wall trim but behind the tree canvas. */
+  isolation: isolate;
+  inset: calc(-1 * var(--top)) 0 calc(-1 * var(--bottom));
+  pointer-events: none;
+  background: url("/wallpaper.svg") center center / clamp(50px, 11cqh, 110px)
+    auto;
+}
+.wall {
+  position: absolute;
+  width: 100%;
+  top: calc(var(--top) + 48cqh);
+  height: 20cqh;
+  background: repeating-linear-gradient(
+    90deg,
+    #91a784 0 3px,
+    #a8b99b 3px 6px,
+    #a5b699 6px 10cqh
+  );
+  border-top: 0.8cqh solid #708869;
+  box-shadow:
+    inset 0 0.8cqh #8fa27f,
+    inset 0 1.2cqh #809373,
+    inset 0 -1cqh #596e56,
+    inset 0 -3cqh #7d9374,
+    inset 0 -3.5cqh #b9ccaa,
+    inset 0 -3.7cqh #708568;
+}
+.floor {
+  position: absolute;
+  top: calc(var(--top) + 68cqh);
+  bottom: 0;
+  width: 100%;
+  overflow: hidden;
+  background: #dfad77;
+}
+.floor::before {
+  content: "";
+  position: absolute;
+  /* Project the entire tiled surface once. Extra depth covers the tilt. */
+  inset: 0 0 -32%;
+  transform-origin: center top;
+  transform: perspective(max(140cqh, 95cqw, 720px)) rotateX(40deg);
+  background:
+    linear-gradient(#85421d44, transparent 9cqh),
+    url("/boards.svg") center top / max(128cqh, 740px) auto;
+}
+.interior::before,
+.interior::after {
+  content: "";
+  position: absolute;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+.interior::before {
+  bottom: calc(var(--bottom) + 48cqh);
+  z-index: 1;
+  left: 18%;
+  width: min(23cqw, 43cqh);
+  aspect-ratio: 360/380;
+  transform: translateX(-50%);
+  background-image: url("/winter-window.svg");
+}
+.interior::after {
+  bottom: calc(var(--bottom) + 29cqh);
+  right: 18%;
+  width: min(26cqw, 51cqh);
+  aspect-ratio: 420/474;
+  transform: translateX(50%);
+  background-image: url("/hearth.svg");
+}
+@container (aspect-ratio < 1.65) {
+  .interior::before {
+    left: 16%;
+    width: 24cqw;
+  }
+  .interior::after {
+    right: 16%;
+    width: 25cqw;
+  }
+}
+@container (aspect-ratio < 1.23) {
+  .interior::before {
+    left: 16%;
+    width: 29cqw;
+  }
+  .interior::after {
+    right: 2%;
+    width: 36cqw;
+  }
+}
+@container (aspect-ratio < .88) {
+  .interior::before {
+    /* Crop only the outer curtain, keeping the cat clear of the tree. */
+    left: 11%;
+    width: 32cqw;
+    bottom: calc(var(--bottom) + 51cqh);
+  }
+  .interior::after {
+    right: 0%;
+    width: 43cqw;
+  }
+}

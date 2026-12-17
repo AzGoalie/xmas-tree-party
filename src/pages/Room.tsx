@@ -1,116 +1,345 @@
-import { Plus, TreePine } from "lucide-react";
+import { useRef, useState, type KeyboardEvent } from "react";
+import {
+  Check,
+  ChevronDown,
+  ChevronRight,
+  LoaderCircle,
+  ZoomIn,
+  Plus,
+  Pencil,
+  Trash2,
+  Rotate3D,
+} from "lucide-react";
+import Dialog from "../components/Dialog";
 import usePartySocket from "partysocket/react";
-import { useState } from "react";
-import MusicPlayer from "../components/MusicPlayer.tsx";
-import TreeScene from "../components/TreeScene.tsx";
-import Workshop from "../components/Workshop.tsx";
-import { PARTYKIT_URL } from "../constants.ts";
-import type { Message, OrnamentData, OrnamentMessage } from "../types.ts";
+import TreeScene, { type TreeView } from "../components/TreeScene";
+import Workshop from "../components/Workshop";
+import { PARTYKIT_URL } from "../constants";
+import { onTree, openBranch, type OrnamentSelection } from "../placement";
+import { randomId, roomKey } from "../ownership";
+import type { ClientMessage, Message, OrnamentData, Move } from "../types";
+import "./room.css";
 
-interface RoomProps {
-  roomId: string;
+function upsert(items: OrnamentData[], next: OrnamentData) {
+  if (items.some((o) => o.id === next.id))
+    return items.map((o) => (o.id === next.id ? next : o));
+  return [...items, next];
 }
 
-export default function Room({ roomId }: RoomProps) {
-  const [mode, setMode] = useState<"view" | "create">("view");
+function moved(items: OrnamentData[], { id, position }: Move) {
+  return items.map((o) => (o.id === id ? { ...o, position } : o));
+}
+
+export default function Room({ roomId }: { roomId: string }) {
+  const [key] = useState(() => roomKey(roomId));
+  const [dialog, setDialog] = useState<"create" | "edit" | "delete">();
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [browsing, setBrowsing] = useState(false);
   const [ornaments, setOrnaments] = useState<OrnamentData[]>([]);
-  const [roomName, setRoomName] = useState("");
+  const [roomName, setRoomName] = useState<string>();
+  const [offline, setOffline] = useState(false);
+  const [selection, setSelection] = useState<OrnamentSelection>();
+  const current = ornaments.find((o) => o.id === selection?.id);
+  const mine = current?.access === "mine";
+  const movable = current && current.access !== "guest";
+  const angle = useRef(0);
+  const tree = useRef<TreeView>(null);
+  const count =
+    ornaments.length + " ornament" + (ornaments.length === 1 ? "" : "s");
+
+  function closeDialog() {
+    setDialog(undefined);
+    setSaving(false);
+    setError("");
+  }
+
+  function remove(id: string) {
+    setOrnaments((prev) => prev.filter((o) => o.id !== id));
+    if (selection?.id === id) {
+      setSelection(undefined);
+      if (dialog !== "create") closeDialog();
+    }
+  }
 
   const ws = usePartySocket({
     host: PARTYKIT_URL,
     room: roomId,
-
+    onOpen() {
+      send({ type: "join", key });
+    },
     onMessage(e) {
-      const message = JSON.parse(e.data) as Message;
-      switch (message.type) {
-        case "connected":
-          setRoomName(message.roomName);
-          setOrnaments(message.ornaments);
-          break;
-        case "ornament":
-          setOrnaments([
-            ...ornaments.filter((o) => o.id !== message.data.id),
-            message.data,
-          ]);
-          break;
-        case "cursor":
-          break;
+      const msg = JSON.parse(e.data) as Message;
+      if (msg.type === "connected") {
+        setRoomName(msg.roomName);
+        setOrnaments(msg.ornaments);
+        setOffline(false);
+        if (selection && !msg.ornaments.some((o) => o.id === selection.id)) {
+          setSelection(undefined);
+          if (dialog !== "create") closeDialog();
+        }
+      } else if (msg.type === "ornament") {
+        setOrnaments((prev) => upsert(prev, msg.data));
+        if (msg.saved) {
+          closeDialog();
+          setSelection({ id: msg.data.id, mode: "move" });
+        }
+      } else if (msg.type === "delete") {
+        remove(msg.id);
+      } else if (msg.type === "move") {
+        setOrnaments((prev) => moved(prev, msg));
+      } else if (msg.type === "rejected") {
+        setSaving(false);
+        setError("Couldn’t save this change. Please try again.");
+        const latest = msg.current;
+        if (latest) setOrnaments((prev) => upsert(prev, latest));
+        else remove(msg.id);
       }
     },
     onClose() {
-      console.log("closed");
+      setOffline(true);
+      setSaving(false);
     },
-    onError(e) {
-      console.error("Something went wrong:", e);
+    onError() {
+      setOffline(true);
     },
   });
-
-  const handleSaveOrnament = (newOrnament: OrnamentData) => {
-    setOrnaments((prev) => [...prev, newOrnament]);
-    setMode("view");
-
-    const message: OrnamentMessage = {
-      type: "ornament",
-      data: newOrnament,
-    };
+  function send(message: ClientMessage) {
     ws.send(JSON.stringify(message));
-  };
-
-  const handleUpdatePosition = (
-    id: string,
-    position: [number, number, number],
-  ) => {
+  }
+  function move(id: string, position: OrnamentData["position"]) {
     const ornament = ornaments.find((o) => o.id === id);
-    if (!ornament) return;
-    ornament.position = position;
-    const message: OrnamentMessage = {
-      type: "ornament",
-      data: ornament,
-    };
-    ws.send(JSON.stringify(message));
-    setOrnaments((prev) =>
-      prev.map((o) => (o.id === id ? { ...o, position } : o)),
+    if (!ornament || ornament.access === "guest" || offline) return;
+    const message: Move = { type: "move", id, position };
+    send(message);
+    setOrnaments((prev) => moved(prev, message));
+    return true;
+  }
+  function moveWithKeys(e: KeyboardEvent) {
+    if (
+      !movable ||
+      offline ||
+      !["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)
+    )
+      return;
+    e.preventDefault();
+    if (e.repeat) return;
+    const [x, y, z] = current.position;
+    const turn =
+      e.key === "ArrowLeft" ? -0.18 : e.key === "ArrowRight" ? 0.18 : 0;
+    const lift = e.key === "ArrowDown" ? -0.2 : e.key === "ArrowUp" ? 0.2 : 0;
+    setSelection({ id: current.id, mode: "move" });
+    move(current.id, onTree(Math.atan2(x, z) + turn, y + lift));
+  }
+  if (roomName === undefined)
+    return (
+      <div className="loading" role="status">
+        <LoaderCircle className="spin" />
+        {offline ? (
+          <>
+            <p>Trying to reconnect to the party…</p>
+            <a href="#" className="secondary">
+              Back home
+            </a>
+          </>
+        ) : (
+          "Joining room…"
+        )}
+      </div>
     );
-  };
+  if (!roomName)
+    return (
+      <main className="loading">
+        <h2>Room not found</h2>
+        <p>Check the invite link or ask for a new one.</p>
+        <a className="secondary" href="#">
+          Back home
+        </a>
+      </main>
+    );
 
   return (
-    <>
-      <MusicPlayer />
-      {mode === "view" ? (
-        <>
-          <div className="absolute top-0 left-0 w-full p-6 pointer-events-none flex justify-between items-start z-10">
-            <div className="bg-black/40 backdrop-blur-md p-4 rounded-xl border border-white/10 text-white pointer-events-auto shadow-xl">
-              <h1 className="text-2xl font-bold flex items-center gap-2">
-                <TreePine className="text-green-400" />
-                {roomName}
-              </h1>
-              <p className="text-sm text-gray-300 opacity-80 mt-1">
-                Rotate and Zoom to admire or create a new ornament!
-              </p>
-            </div>
-          </div>
-
-          <div className="absolute bottom-8 right-8 z-10 pointer-events-auto">
+    <main className="room">
+      <div className="room-title">
+        <h1 title={roomName}>{roomName}</h1>
+        <div role="status">
+          {offline ? (
+            "Reconnecting…"
+          ) : (
+            <>
+              <i />
+              Live &nbsp;·&nbsp;{" "}
+              {ornaments.length ? (
+                <button onClick={() => setBrowsing(true)}>
+                  {count}
+                  <ChevronDown />
+                </button>
+              ) : (
+                count
+              )}
+            </>
+          )}
+        </div>
+      </div>
+      <TreeScene
+        ref={tree}
+        ornaments={ornaments}
+        selection={selection}
+        onSelect={setSelection}
+        onRotate={(a) => {
+          angle.current = a;
+        }}
+        onPlace={(id, position) => {
+          if (move(id, position)) setSelection(undefined);
+        }}
+      />
+      <div className="actions">
+        {current ? (
+          <div className="move-hint row" onKeyDown={moveWithKeys}>
             <button
-              onClick={() => setMode("create")}
-              className="group flex items-center gap-3 px-6 py-4 bg-red-600 hover:bg-red-500 text-white rounded-full shadow-lg shadow-red-900/40 transition-all transform hover:scale-105 active:scale-95"
+              className="icon"
+              aria-label="Inspect ornament"
+              title="Inspect ornament"
+              onClick={() => tree.current?.show(current.position, true)}
             >
-              <Plus className="w-6 h-6" />
-              <span className="font-bold text-lg">New Ornament</span>
+              <ZoomIn />
+            </button>
+            <div>
+              <strong title={current.name}>{current.name || "Ornament"}</strong>
+              {movable ? "Drag or tap a branch" : "View only"}
+            </div>
+            {mine && (
+              <>
+                <button
+                  className="icon"
+                  aria-label="Edit ornament"
+                  title="Edit ornament"
+                  disabled={offline}
+                  onClick={() => setDialog("edit")}
+                >
+                  <Pencil />
+                </button>
+                <button
+                  className="icon delete"
+                  aria-label="Delete ornament"
+                  title="Delete ornament"
+                  disabled={offline}
+                  onClick={() => setDialog("delete")}
+                >
+                  <Trash2 />
+                </button>
+              </>
+            )}
+            <button
+              key={current.id}
+              className="icon"
+              autoFocus
+              aria-label={
+                movable
+                  ? "Done moving. Use arrow keys to reposition."
+                  : "Done inspecting"
+              }
+              onClick={() => setSelection(undefined)}
+            >
+              <Check />
             </button>
           </div>
-
-          <TreeScene
-            ornaments={ornaments}
-            onUpdateOrnamentPosition={handleUpdatePosition}
-          />
-        </>
-      ) : (
+        ) : (
+          <>
+            <button
+              className="primary"
+              disabled={offline}
+              onClick={() => setDialog("create")}
+            >
+              <Plus />
+              Make ornament
+            </button>
+            <p>
+              <Rotate3D />
+              <span className="mouse-hint">
+                Drag to rotate and tilt · Shift + drag to pan
+              </span>
+              <span className="touch-hint">
+                Drag to rotate · Pinch or slide with two fingers
+              </span>
+            </p>
+          </>
+        )}
+      </div>
+      {browsing && (
+        <Dialog title="On the tree" onClose={() => setBrowsing(false)}>
+          <p>
+            Choose an ornament to see it on the tree. You can move, edit or
+            delete the ones you made in this browser.
+          </p>
+          <div className="ornament-list">
+            {ornaments.map((o) => (
+              <button
+                key={o.id}
+                onClick={() => {
+                  tree.current?.show(o.position);
+                  setSelection({ id: o.id, mode: "inspect" });
+                  setBrowsing(false);
+                }}
+              >
+                <span style={{ backgroundColor: o.baseColor }} />
+                {o.name || "Ornament"}
+                {o.access === "mine" && <small>Yours</small>}
+                <ChevronRight />
+              </button>
+            ))}
+          </div>
+        </Dialog>
+      )}
+      {dialog === "delete" && mine && (
+        <Dialog title="Delete ornament?" onClose={closeDialog}>
+          <p>
+            This will remove <strong>{current.name || "this ornament"}</strong>{" "}
+            from the tree for everyone. This can’t be undone.
+          </p>
+          {error && <p role="alert">{error}</p>}
+          <div className="delete-actions">
+            <button className="secondary" onClick={closeDialog}>
+              Cancel
+            </button>
+            <button
+              className="primary"
+              disabled={offline || saving}
+              onClick={() => {
+                setSaving(true);
+                send({ type: "delete", id: current.id });
+              }}
+            >
+              {saving ? "Deleting…" : "Delete"}
+            </button>
+          </div>
+        </Dialog>
+      )}
+      {(dialog === "create" || (dialog === "edit" && mine)) && (
         <Workshop
-          onSave={handleSaveOrnament}
-          onCancel={() => setMode("view")}
+          initial={dialog === "edit" ? current : undefined}
+          onCancel={closeDialog}
+          saving={saving}
+          error={error}
+          offline={offline}
+          onSave={(data) => {
+            setSaving(true);
+            setError("");
+            if (dialog === "edit" && mine) {
+              send({ type: "edit", id: current.id, data });
+            } else if (dialog === "create") {
+              send({
+                type: "create",
+                data: {
+                  ...data,
+                  id: randomId(),
+                  position: openBranch(angle.current, ornaments),
+                },
+              });
+            }
+          }}
         />
       )}
-    </>
+    </main>
   );
 }
