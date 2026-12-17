@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { type ComponentRef, useCallback, useRef, useState } from "react";
 import {
   Box,
   Check,
@@ -11,6 +11,7 @@ import {
   Paintbrush,
   Redo2,
   Rotate3D,
+  RotateCcw,
   Snowflake,
   Star,
   Trash2,
@@ -21,6 +22,7 @@ import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import type { Design, DrawingToolState, OrnamentShape } from "../types";
 import type { StripePattern } from "../stripes";
+import { ornamentSize } from "../ownership";
 import Dialog from "./Dialog";
 import Ornament from "./Ornament";
 import DrawingCanvas, { type DrawingCanvasHandle } from "./DrawingCanvas";
@@ -33,9 +35,12 @@ const shapes = [
   ["cone", "Cone", Cone],
   ["icosphere", "Gem", Gem],
 ] as const;
-const tools = [
+// Freehand tools drag a stroke. Stamps place one shape per tap.
+const freehand = [
   ["brush", "Brush", Paintbrush],
   ["eraser", "Eraser", Eraser],
+] as const;
+const stamps = [
   ["star", "Star stamp", Star],
   ["heart", "Heart stamp", Heart],
   ["snowflake", "Snowflake stamp", Snowflake],
@@ -95,8 +100,9 @@ function StripeControls({
           ).map(([direction, label]) => (
             <button
               key={direction}
+              className="tip"
               aria-label={label}
-              title={label}
+              data-tip={label}
               aria-pressed={pattern.direction === direction}
               onClick={() => change({ ...pattern, direction })}
             >
@@ -106,41 +112,73 @@ function StripeControls({
         </div>
       </div>
       <div className="stripe-sliders">
-        <label>
-          <span className="row">
-            Spacing <span>{pattern.spacing}px</span>
-          </span>
-          <input
-            type="range"
-            aria-label="Stripe spacing"
-            aria-valuetext={pattern.spacing + " pixels"}
-            min={16}
-            max={128}
-            step={4}
-            value={pattern.spacing}
-            onChange={(e) =>
-              change({ ...pattern, spacing: e.target.valueAsNumber })
-            }
-          />
-        </label>
-        <label>
-          <span className="row">
-            Thickness <span>{pattern.thickness}%</span>
-          </span>
-          <input
-            type="range"
-            aria-label="Stripe thickness"
-            aria-valuetext={pattern.thickness + "% of spacing"}
-            min={5}
-            max={90}
-            value={pattern.thickness}
-            onChange={(e) =>
-              change({ ...pattern, thickness: e.target.valueAsNumber })
-            }
-          />
-        </label>
+        <Slider
+          label="Spacing"
+          name="Stripe spacing"
+          display={pattern.spacing + " px"}
+          valueText={pattern.spacing + " pixels"}
+          min={16}
+          max={128}
+          step={4}
+          value={pattern.spacing}
+          change={(spacing) => change({ ...pattern, spacing })}
+        />
+        <Slider
+          label="Thickness"
+          name="Stripe thickness"
+          display={pattern.thickness + "%"}
+          valueText={pattern.thickness + "% of spacing"}
+          min={5}
+          max={90}
+          value={pattern.thickness}
+          change={(thickness) => change({ ...pattern, thickness })}
+        />
       </div>
     </div>
+  );
+}
+
+// Every slider shares one layout: name and value above a full-width track.
+function Slider({
+  label,
+  name = label,
+  display,
+  valueText = display,
+  min,
+  max,
+  step = 1,
+  value,
+  change,
+  className = "",
+}: {
+  label: string;
+  name?: string;
+  display: string;
+  valueText?: string;
+  min: number;
+  max: number;
+  step?: number;
+  value: number;
+  change: (value: number) => void;
+  className?: string;
+}) {
+  return (
+    <label className={"slider " + className}>
+      <span className="row">
+        {label}
+        <span className="value">{display}</span>
+      </span>
+      <input
+        type="range"
+        aria-label={name}
+        aria-valuetext={valueText}
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => change(e.target.valueAsNumber)}
+      />
+    </label>
   );
 }
 
@@ -159,7 +197,8 @@ function Swatches({
         <button
           key={name}
           aria-label={label + " " + name}
-          title={name}
+          className="tip"
+          data-tip={name}
           style={{ background: hex }}
           aria-pressed={color === hex}
           onClick={() => choose(hex)}
@@ -189,6 +228,7 @@ export default function Workshop({
   const [painting, setPainting] = useState(false);
   const [rotating, setRotating] = useState(false);
   const [shape, setShape] = useState<OrnamentShape>(initial?.shape ?? "sphere");
+  const [size, setSize] = useState(initial?.size ?? ornamentSize.standard);
   const [texture, setTexture] = useState<string | null>(
     initial?.textureDataUrl ? null : "",
   );
@@ -202,6 +242,7 @@ export default function Workshop({
     brushSize: 12,
   });
   const canvas = useRef<DrawingCanvasHandle>(null);
+  const orbit = useRef<ComponentRef<typeof OrbitControls>>(null);
   const [stripePreview, setStripePreview] = useState<string | null>(null);
   const striping = stripePreview !== null;
   const visibleTexture = stripePreview ?? texture;
@@ -231,6 +272,7 @@ export default function Workshop({
     if (visibleTexture === null || saving || offline) return;
     onSave({
       shape,
+      size,
       baseColor: base,
       name: name.trim() || "Holiday " + shapes.find(([s]) => s === shape)![1],
       textureDataUrl: visibleTexture,
@@ -249,6 +291,29 @@ export default function Workshop({
         className={painting ? "bench paint-mode" : "bench design-mode"}
       >
         <div className="design">
+          <div className="preview-bar toolbar" role="group" aria-label="Shape">
+            {shapes.map(([s, label, Icon]) => (
+              <button
+                key={s}
+                className="tip"
+                data-tip={label}
+                aria-label={label}
+                aria-pressed={shape === s}
+                onClick={() => setShape(s)}
+              >
+                <Icon />
+                <span>{label}</span>
+              </button>
+            ))}
+            <button
+              className="tip reset-view"
+              data-tip="Reset view"
+              aria-label="Reset view"
+              onClick={() => orbit.current?.reset()}
+            >
+              <RotateCcw />
+            </button>
+          </div>
           <div className="preview">
             <Canvas
               frameloop="demand"
@@ -256,6 +321,7 @@ export default function Workshop({
               dpr={[1, 2]}
             >
               <OrbitControls
+                ref={orbit}
                 enablePan={false}
                 enableZoom={false}
                 onStart={() => setRotating(true)}
@@ -268,13 +334,16 @@ export default function Workshop({
                 intensity={2.8}
                 color="#ffe6c1"
               />
-              <Ornament
-                spin="loop"
-                paused={rotating}
-                shape={shape}
-                baseColor={base}
-                textureDataUrl={visibleTexture ?? initial?.textureDataUrl}
-              />
+              {/* Leave room for the largest size, hanger included. */}
+              <group scale={0.74 * size} position-y={-0.08}>
+                <Ornament
+                  spin="loop"
+                  paused={rotating}
+                  shape={shape}
+                  baseColor={base}
+                  textureDataUrl={visibleTexture ?? initial?.textureDataUrl}
+                />
+              </group>
             </Canvas>
             <span>
               <Rotate3D />
@@ -290,107 +359,124 @@ export default function Workshop({
               Paint
             </button>
           </div>
-          <div>
-            <span className="label">Shape</span>
-            <div className="shapes">
-              {shapes.map(([s, label, Icon]) => (
-                <button
-                  key={s}
-                  aria-pressed={shape === s}
-                  onClick={() => setShape(s)}
-                >
-                  <Icon />
-                  {label}
-                </button>
-              ))}
-            </div>
+          <div className="ornament-color">
+            <span className="label">Ornament color</span>
+            <Swatches label="Ornament" color={base} choose={setBase} />
           </div>
-          <div>
-            <span className="label">Base color</span>
-            <Swatches label="Base" color={base} choose={setBase} />
-          </div>
+          <Slider
+            className="ornament-size"
+            label="Size"
+            name="Ornament size"
+            display={Math.round(size * 100) + "%"}
+            valueText={Math.round(size * 100) + "% of standard size"}
+            min={ornamentSize.min}
+            max={ornamentSize.max}
+            step={0.05}
+            value={size}
+            change={setSize}
+          />
         </div>
         <div className="painting">
-          <div>
-            {striping ? (
-              <div className="stripe-actions">
-                <span>
-                  <StripeIcon /> Stripes
-                </span>
-                <button onClick={() => setStripePreview(null)}>Cancel</button>
-                <button className="apply-stripes" onClick={applyStripes}>
-                  <Check /> Apply stripes
-                </button>
-              </div>
-            ) : (
-              <div className="tools">
-                {tools.map(([id, label, Icon]) => (
-                  <button
-                    aria-label={label}
-                    key={id}
-                    title={label}
-                    aria-pressed={tool.mode === id}
-                    onClick={() => setTool({ ...tool, mode: id })}
-                  >
-                    <Icon />
-                  </button>
-                ))}
-                <button
-                  aria-label="Stripe pattern"
-                  title="Stripe pattern"
-                  onClick={startStripes}
-                >
-                  <StripeIcon />
-                </button>
-                <button
-                  aria-label="Undo"
-                  className="undo"
-                  title="Undo"
-                  onClick={() => canvas.current?.undo()}
-                >
-                  <Undo2 />
-                </button>
-                <button
-                  aria-label="Redo"
-                  title="Redo"
-                  onClick={() => canvas.current?.redo()}
-                >
-                  <Redo2 />
-                </button>
-                <button
-                  aria-label="Clear painting"
-                  title="Clear painting"
-                  onClick={() => canvas.current?.clear()}
-                >
-                  <Trash2 />
-                </button>
-              </div>
-            )}
-            <div className={shape === "box" ? "box-guide" : undefined}>
-              <DrawingCanvas
-                ref={canvas}
-                tool={tool}
-                stripes={striping ? pattern : undefined}
-                baseColor={base}
-                initialPaint={initial?.textureDataUrl}
-                onLoadError={loadFailed}
-                onPaint={setTexture}
-                onPreview={setStripePreview}
-              />
+          {striping ? (
+            <div className="stripe-actions toolbar">
+              <span>
+                <StripeIcon /> Stripes
+              </span>
+              <button onClick={() => setStripePreview(null)}>Cancel</button>
+              <button className="apply-stripes" onClick={applyStripes}>
+                <Check /> Apply stripes
+              </button>
             </div>
-            {!striping && (
-              <p>
-                {shape === "box"
-                  ? "The middle square covers the front and back."
-                  : shape === "cone"
-                    ? "Paint along the top edge to color the cone’s tip."
-                    : tool.mode === "brush" || tool.mode === "eraser"
-                      ? "The left and right edges meet at the back."
-                      : "Tap to stamp a " + tool.mode + " on your design."}
-              </p>
-            )}
+          ) : (
+            <div className="tools toolbar" role="toolbar" aria-label="Painting">
+              {freehand.map(([id, label, Icon]) => (
+                <button
+                  key={id}
+                  className="tip"
+                  data-tip={label}
+                  aria-label={label}
+                  aria-pressed={tool.mode === id}
+                  onClick={() => setTool({ ...tool, mode: id })}
+                >
+                  <Icon />
+                </button>
+              ))}
+              <span className="divider" />
+              {stamps.map(([id, label, Icon]) => (
+                <button
+                  key={id}
+                  className="tip"
+                  data-tip={label + " · tap to place"}
+                  aria-label={label}
+                  aria-pressed={tool.mode === id}
+                  onClick={() => setTool({ ...tool, mode: id })}
+                >
+                  <Icon />
+                </button>
+              ))}
+              <button
+                className="tip"
+                data-tip="Stripe pattern"
+                aria-label="Stripe pattern"
+                onClick={startStripes}
+              >
+                <StripeIcon />
+              </button>
+              <span className="divider history" />
+              <button
+                className="tip"
+                data-tip="Undo"
+                aria-label="Undo"
+                onClick={() => canvas.current?.undo()}
+              >
+                <Undo2 />
+              </button>
+              <button
+                className="tip"
+                data-tip="Redo"
+                aria-label="Redo"
+                onClick={() => canvas.current?.redo()}
+              >
+                <Redo2 />
+              </button>
+              <button
+                className="tip danger"
+                data-tip="Clear painting · Undo brings it back"
+                aria-label="Clear painting"
+                onClick={() => canvas.current?.clear()}
+              >
+                <Trash2 />
+              </button>
+            </div>
+          )}
+          <div
+            className={
+              shape === "box" ? "canvas-wrap box-guide" : "canvas-wrap"
+            }
+          >
+            <DrawingCanvas
+              ref={canvas}
+              tool={tool}
+              stripes={striping ? pattern : undefined}
+              baseColor={base}
+              initialPaint={initial?.textureDataUrl}
+              onLoadError={loadFailed}
+              onPaint={setTexture}
+              onPreview={setStripePreview}
+            />
           </div>
-          <div>
+          {!striping && (
+            <p className="canvas-tip">
+              {shape === "box"
+                ? "The middle square covers the front and back."
+                : shape === "cone"
+                  ? "Paint along the top edge to color the cone’s tip."
+                  : tool.mode === "brush" || tool.mode === "eraser"
+                    ? "The left and right edges meet at the back."
+                    : "Tap to stamp a " + tool.mode + " on your design."}
+            </p>
+          )}
+          <div className="paint-color">
             <span className="label">
               {striping ? "Stripe color" : "Paint color"}
             </span>
@@ -413,23 +499,21 @@ export default function Workshop({
               }}
             />
           </div>
-          {striping ? (
-            <StripeControls pattern={pattern} change={setPattern} />
-          ) : (
-            <label className="size row">
-              Size
-              <input
-                type="range"
+          <div className="paint-settings">
+            {striping ? (
+              <StripeControls pattern={pattern} change={setPattern} />
+            ) : (
+              <Slider
+                label="Brush size"
+                display={tool.brushSize + " px"}
+                valueText={tool.brushSize + " pixels"}
                 min={2}
                 max={38}
                 value={tool.brushSize}
-                onChange={(e) =>
-                  setTool({ ...tool, brushSize: e.target.valueAsNumber })
-                }
+                change={(brushSize) => setTool({ ...tool, brushSize })}
               />
-              <span>{tool.brushSize}</span>
-            </label>
-          )}
+            )}
+          </div>
         </div>
       </div>
       {(failed || error) && (
@@ -449,20 +533,25 @@ export default function Workshop({
           maxLength={30}
           placeholder="Name your ornament (optional)"
         />
-        <button
-          className="primary"
-          onClick={hang}
-          disabled={offline || texture === null || saving}
-        >
-          {initial ? <Check /> : <TreePine />}
-          {offline
-            ? "Reconnecting…"
-            : saving
-              ? "Saving…"
-              : initial
-                ? "Save changes"
-                : "Hang on tree"}
-        </button>
+        <div className="footer-actions">
+          <button className="secondary" onClick={onCancel}>
+            Cancel
+          </button>
+          <button
+            className="primary"
+            onClick={hang}
+            disabled={offline || texture === null || saving}
+          >
+            {initial ? <Check /> : <TreePine />}
+            {offline
+              ? "Reconnecting…"
+              : saving
+                ? "Saving…"
+                : initial
+                  ? "Save changes"
+                  : "Hang on tree"}
+          </button>
+        </div>
       </footer>
     </Dialog>
   );

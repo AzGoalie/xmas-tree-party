@@ -2,29 +2,187 @@
   width: min(860px, 95vw);
   max-height: 95dvh;
 }
-.bench {
+/* One grid for both sides, so each row lines up across the gutter:
+   toolbars, then the 3D preview beside the painting, the painting tip,
+   colors, and sliders. The footer repeats the same two columns. */
+.bench,
+.workshop footer {
   display: grid;
-  grid-template-columns: 0.91fr 1.09fr;
-  gap: 32px;
+  grid-template-columns: minmax(0, 10fr) minmax(0, 12fr);
+  column-gap: 32px;
+}
+.bench {
+  container-type: inline-size;
 }
 .design,
 .painting {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 18px;
+  display: contents;
+}
+.preview-bar {
+  grid-area: 1 / 1;
+}
+.tools,
+.stripe-actions {
+  grid-area: 1 / 2;
 }
 .preview {
+  grid-area: 2 / 1;
+}
+.canvas-wrap {
+  grid-area: 2 / 2;
+}
+.canvas-tip {
+  grid-area: 3 / 2;
+}
+.ornament-color {
+  grid-area: 4 / 1;
+}
+.paint-color {
+  grid-area: 4 / 2;
+}
+.ornament-size {
+  grid-area: 5 / 1;
+}
+.paint-settings {
+  grid-area: 5 / 2;
+}
+.bench .ornament-color,
+.bench .paint-color,
+.bench .ornament-size,
+.bench .paint-settings {
+  margin-top: 18px;
+}
+
+/* Toolbars */
+.toolbar {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 40px;
+  margin-bottom: 12px;
+}
+.preview-bar,
+.tools {
+  gap: 3px;
+}
+.preview-bar > button,
+.tools > button {
+  flex: 0 1 40px;
+  min-width: 28px;
+  height: 40px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+}
+.preview-bar svg,
+.tools svg {
+  width: 21px;
+  height: 21px;
+}
+.preview-bar span {
+  display: none;
+}
+/* Hover changes only colors, which fade in and out together. A filter
+   here would switch off instantly and flash on the way out. */
+.bench button:hover {
+  background-color: #e6e2cf;
+}
+.preview-bar [aria-pressed="true"],
+.tools [aria-pressed="true"],
+.directions [aria-pressed="true"] {
+  border-color: var(--ink);
+  background-color: #dae5d6;
+  color: var(--ink);
+}
+.bench button[aria-pressed="true"]:hover {
+  background-color: #cddbc9;
+}
+.swatches button {
+  transition: scale 0.15s;
+}
+.swatches button:hover {
+  scale: 1.1;
+}
+.preview-bar .reset-view,
+.tools .history {
+  margin-left: auto;
+}
+.divider {
+  flex: none;
+  align-self: stretch;
+  width: 1px;
+  margin: 8px 7px;
+  background: #153c3233;
+}
+.bench .danger:hover {
+  background-color: #f6dbd3;
+  color: var(--red);
+}
+
+/* Tooltips name each icon button after a short hover. */
+@media (hover: hover) {
+  /* Lift every tooltip above the preview and canvas, including while it
+     fades out. */
+  .tip {
+    position: relative;
+    z-index: 1;
+  }
+  .tip:hover,
+  .tip:focus-visible {
+    z-index: 2;
+  }
+  .tip::after {
+    content: attr(data-tip);
+    position: absolute;
+    z-index: 3;
+    top: calc(100% + 6px);
+    left: 50%;
+    translate: -50% 0;
+    padding: 4px 8px;
+    border-radius: 5px;
+    background: var(--ink);
+    color: #fffaf1;
+    font-size: 12px;
+    font-weight: 650;
+    line-height: 1.3;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.12s;
+  }
+  .tip:hover::after {
+    opacity: 1;
+    transition-delay: 0.4s;
+  }
+  .tip:focus-visible::after {
+    opacity: 1;
+  }
+  .toolbar > .tip:first-child::after,
+  .swatches > .tip:first-child::after {
+    left: 0;
+    translate: none;
+  }
+  .toolbar > .tip:last-child::after,
+  .swatches > .tip:last-child::after {
+    left: auto;
+    right: 0;
+    translate: none;
+  }
+}
+
+/* The preview and the painting share a row, so they match in height. */
+.preview {
   position: relative;
-  height: clamp(170px, 30dvh, 264px);
+  min-height: 150px;
   padding-bottom: 32px;
   border-radius: 7px;
   background: var(--pale);
   overflow: hidden;
   cursor: grab;
+  /* Without this the 3D canvas keeps its last pixel size and holds the
+     row open when the window shrinks. */
+  contain: size;
 }
-.preview span {
+.preview > span {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -37,68 +195,6 @@
   font-size: 13px;
   color: var(--secondary);
 }
-.shapes,
-.tools,
-.swatches {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-.shapes button,
-.tools button {
-  border-radius: 7px;
-  border: 1px solid transparent;
-}
-.shapes button {
-  flex-direction: column;
-  gap: 4px;
-  flex: 1;
-  padding: 9px 0;
-  font-size: 12px;
-  background: var(--pale);
-}
-.shapes svg,
-.tools svg {
-  width: 21px;
-  height: 21px;
-}
-.bench button:hover {
-  filter: brightness(1.12);
-  background-color: #e3e0ce;
-}
-.shapes [aria-pressed="true"],
-.tools [aria-pressed="true"] {
-  border-color: var(--ink);
-  background-color: #dae5d6;
-  color: var(--ink);
-}
-.swatches {
-  max-width: 390px;
-  padding: 2px;
-  gap: clamp(7px, 1vw, 15px);
-}
-.swatches button {
-  border-radius: 50%;
-  width: 32px;
-  aspect-ratio: 1;
-  border: 1px solid #17372630;
-}
-.swatches button[aria-pressed="true"] {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-}
-.tools {
-  margin-bottom: 12px;
-  gap: 3px;
-}
-.tools button {
-  width: 40px;
-  height: 40px;
-}
-.tools .undo {
-  margin-left: auto;
-}
 .paint,
 .stripe-preview {
   display: block;
@@ -109,6 +205,67 @@
   touch-action: none;
   cursor: crosshair;
 }
+.box-guide {
+  position: relative;
+}
+.box-guide::after {
+  content: "";
+  position: absolute;
+  inset: 0 25%;
+  border-inline: 1px dashed #ffffffa6;
+  filter: drop-shadow(0 0 1px #0009);
+  pointer-events: none;
+}
+.canvas-tip {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--secondary);
+}
+
+/* Both palettes use the narrower left column's measurements, so the
+   circles match in size, spacing and selection ring. */
+.swatches {
+  --col: calc((100cqw - 32px) * 10 / 22);
+  --swatch-gap: clamp(6px, calc((var(--col) - 288px) / 8), 14px);
+  --swatch: min(32px, calc((var(--col) - 8 * var(--swatch-gap)) / 9));
+  display: flex;
+  gap: var(--swatch-gap);
+}
+.swatches button {
+  flex: none;
+  width: var(--swatch);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid #17372630;
+}
+.swatches button[aria-pressed="true"] {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Sliders: name and value above a full-width track. */
+.slider {
+  display: block;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 760;
+}
+.slider .row {
+  gap: 8px;
+}
+.slider .value {
+  color: var(--secondary);
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+.slider input {
+  display: block;
+  width: 100%;
+  height: 24px;
+  margin-top: 4px;
+}
+
+/* Stripes */
 .stripe-actions,
 .stripe-actions span,
 .directions {
@@ -117,10 +274,8 @@
   gap: 8px;
 }
 .stripe-actions {
-  margin-bottom: 12px;
   font-weight: 760;
   font-size: 15px;
-  min-height: 40px;
 }
 .stripe-actions span {
   margin-right: auto;
@@ -152,72 +307,77 @@
   border-radius: 7px;
   border: 1px solid transparent;
 }
-.directions [aria-pressed="true"] {
-  border-color: var(--ink);
-  background-color: #dae5d6;
-}
 .stripe-sliders {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 24px;
   margin-top: 12px;
 }
-.stripe-sliders label {
-  margin: 0;
-}
-.stripe-sliders .row span {
-  color: var(--secondary);
-  font-weight: 550;
-  font-variant-numeric: tabular-nums;
-}
-.stripe-sliders input {
-  display: block;
-  width: 100%;
-  height: 30px;
-}
-.box-guide {
-  position: relative;
-}
-.box-guide::after {
-  content: "";
-  position: absolute;
-  inset: 0 25%;
-  border-inline: 1px dashed #ffffffa6;
-  filter: drop-shadow(0 0 1px #0009);
-  pointer-events: none;
-}
-.painting p {
-  margin-top: 8px;
-  font-size: 14px;
-  color: var(--secondary);
-}
-.size {
-  margin: 0;
-  height: 36px;
-}
-.size input {
-  flex: 1;
-}
-.size span {
-  width: 2em;
-  text-align: right;
-}
+
+/* Footer: the name sits under the preview column, the actions under the
+   painting column. */
 .workshop footer {
-  display: flex;
   align-items: center;
-  gap: 16px;
   margin-top: 26px;
   padding-top: 22px;
   border-top: var(--border);
 }
+.workshop footer input[type="text"],
+.workshop footer button {
+  height: 52px;
+}
+.workshop footer .footer-actions {
+  display: flex;
+  gap: 12px;
+}
+.workshop footer .secondary {
+  flex: none;
+  padding: 0 22px;
+}
 .workshop footer .primary {
-  width: 230px;
-  flex-shrink: 0;
+  flex: 1;
+  width: auto;
+  min-height: 0;
 }
 .mobile-tools {
   display: none;
 }
+
+/* Fit the whole workshop on short laptop screens. */
+@media (min-width: 741px) and (max-height: 760px) {
+  .workshop .dialog-body {
+    padding: 16px 24px;
+  }
+  .workshop header {
+    margin-bottom: 8px;
+  }
+  .toolbar {
+    margin-bottom: 8px;
+  }
+  .canvas-tip {
+    margin-top: 6px;
+  }
+  .bench .ornament-color,
+  .bench .paint-color,
+  .bench .ornament-size,
+  .bench .paint-settings {
+    margin-top: 12px;
+  }
+  .workshop footer {
+    margin-top: 14px;
+    padding-top: 12px;
+  }
+  .workshop footer input[type="text"],
+  .workshop footer button {
+    height: 44px;
+  }
+}
+
 @media (max-width: 740px) {
+  .slider input {
+    height: 20px;
+    margin-top: 0;
+  }
   .mobile-tools {
     display: flex;
     gap: 4px;
@@ -237,12 +397,8 @@
     color: var(--ink);
   }
   .design-mode .painting,
-  .paint-mode .design > div:not(.preview, .mobile-tools) {
+  .paint-mode .design > :not(.preview, .mobile-tools) {
     display: none;
-  }
-  .bench {
-    grid-template-columns: 100%;
-    gap: 12px;
   }
   .workshop {
     width: min(460px, 96vw);
@@ -256,48 +412,80 @@
   .workshop h2 {
     font-size: clamp(20px, 5.9vw, 25px);
   }
+  .bench {
+    grid-template-columns: 100%;
+    gap: 10px;
+  }
   .design,
   .painting {
-    gap: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .bench .toolbar,
+  .bench .ornament-color,
+  .bench .paint-color,
+  .bench .ornament-size,
+  .bench .paint-settings {
+    margin: 0;
+  }
+  /* Keep the tabs directly under the preview. */
+  .preview-bar {
+    order: 1;
+  }
+  .ornament-color {
+    order: 2;
+  }
+  .ornament-size {
+    order: 3;
   }
   .preview {
+    flex: none;
+    min-height: 0;
     height: clamp(120px, 18dvh, 170px);
     padding-bottom: 0;
   }
-  .preview span {
+  .preview > span {
     left: auto;
     right: 8px;
     bottom: 5px;
     font-size: 11px;
     transform: none;
   }
-  .painting p {
-    font-size: 12px;
-  }
-  .workshop footer {
+  /* With room to spare, the shape buttons keep their names. */
+  .preview-bar > button:not(.reset-view) {
+    flex: 1 1 0;
     flex-direction: column;
-    gap: 10px;
-    padding-top: 14px;
-    margin-top: 14px;
+    gap: 4px;
+    height: auto;
+    padding: 7px 0;
+    font-size: 11px;
+    background: var(--pale);
   }
-  .workshop footer .primary {
-    width: 100%;
-    min-height: 48px;
+  .preview-bar span {
+    display: inline;
   }
-  .tools button {
+  .tools > button {
     height: 36px;
   }
+  .divider {
+    margin: 8px 3px;
+  }
+  .canvas-tip {
+    margin: -6px 0 0;
+    font-size: 12px;
+  }
+  .swatches {
+    --col: 100cqw;
+  }
   .stripe-controls,
-  .stripe-sliders label,
+  .slider,
   .stripe-actions {
     font-size: 14px;
   }
   .stripe-sliders {
     gap: 16px;
     margin-top: 8px;
-  }
-  .stripe-sliders .row {
-    gap: 4px;
   }
   .stripe-actions {
     gap: 4px;
@@ -307,22 +495,31 @@
     padding: 0 8px;
     min-height: 36px;
   }
-  .shapes button {
-    font-size: 11px;
+  .workshop footer {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding-top: 12px;
+    margin-top: 12px;
   }
-  .workshop input[type="text"] {
+  .workshop footer input[type="text"] {
     font-size: 16px;
+    height: 44px;
+  }
+  .workshop footer button {
     height: 46px;
   }
 }
 @media (max-width: 360px) {
-  .tools svg {
+  .tools svg,
+  .preview-bar svg {
     width: 18px;
   }
   .stripe-actions svg {
     display: none;
   }
-  .stripe-sliders label {
+  .slider {
     font-size: 13px;
   }
   .stripe-sliders {

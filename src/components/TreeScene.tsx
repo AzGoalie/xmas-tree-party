@@ -163,7 +163,7 @@ export default function TreeScene({
                 <group
                   key={o.id}
                   position={position}
-                  scale={0.47}
+                  scale={0.47 * (o.size ?? 1)}
                   rotation-y={Math.atan2(position[0], position[2])}
                   onPointerDown={(e) => pressOrnament(e, o)}
                   onPointerOver={(e) => {

@@ -46,6 +46,7 @@ export function forViewer(
     shape,
     baseColor,
     textureDataUrl,
+    size,
   }: StoredOrnament,
   key?: string,
 ): OrnamentData {
@@ -59,7 +60,18 @@ export function forViewer(
     textureDataUrl,
     textureVersion,
     access,
+    ...(size === undefined ? {} : { size }),
   };
+}
+
+// Ornaments saved before sizes existed have no size and stay standard.
+export const ornamentSize = { min: 0.3, max: 1.3, standard: 1 };
+function validSize(size: unknown) {
+  return (
+    typeof size === "number" &&
+    size >= ornamentSize.min &&
+    size <= ornamentSize.max
+  );
 }
 
 export function validPosition(
@@ -75,8 +87,9 @@ export function validPosition(
 // Allowlist the editable fields. A move cannot overwrite someone else's
 // artwork, and saving a design cannot undo a more recent move.
 function design(data: Design): Design | undefined {
-  const { name, baseColor, shape, textureDataUrl } = data;
+  const { name, baseColor, shape, textureDataUrl, size } = data;
   if (
+    (size !== undefined && !validSize(size)) ||
     typeof name !== "string" ||
     name.length > 30 ||
     !["sphere", "box", "octahedron", "cone", "icosphere"].includes(shape) ||
@@ -87,7 +100,13 @@ function design(data: Design): Design | undefined {
     (textureDataUrl && !/^data:image\/(png|webp);base64,/.test(textureDataUrl))
   )
     return;
-  return { name, baseColor, shape, textureDataUrl };
+  return {
+    name,
+    baseColor,
+    shape,
+    textureDataUrl,
+    ...(size === undefined ? {} : { size }),
+  };
 }
 
 // undefined rejects the action, null deletes, otherwise persist the result.

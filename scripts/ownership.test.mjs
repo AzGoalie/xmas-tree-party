@@ -92,6 +92,35 @@ test("edits keep placement and ownership, moves keep paint, deletes cannot be un
     assert.equal(applyChange(undefined, "owner", change), undefined);
 });
 
+test("ornament sizes are optional, range-checked and editable by the owner", () => {
+  const plain = applyChange(undefined, "owner", create);
+  assert.equal("size" in forViewer(plain, "owner"), false);
+  const large = applyChange(undefined, "owner", {
+    type: "create",
+    data: { ...original, size: 1.3 },
+  });
+  assert.equal(forViewer(large, "owner").size, 1.3);
+  for (const size of [0, 0.29, 1.31, 5, -1, "1", null, NaN, Infinity])
+    assert.equal(
+      applyChange(undefined, "owner", {
+        type: "create",
+        data: { ...original, size },
+      }),
+      undefined,
+    );
+  const small = applyChange(large, "owner", {
+    ...edit,
+    data: { ...edit.data, size: 0.3 },
+  });
+  assert.equal(small.size, 0.3);
+  // An edit from a client without sizes keeps the saved size.
+  assert.equal(applyChange(small, "owner", edit).size, 0.3);
+  assert.equal(
+    applyChange(large, "other", { ...edit, data: { ...edit.data, size: 1 } }),
+    undefined,
+  );
+});
+
 test("older ornaments stay shared and movable without transferring ownership", () => {
   assert.equal(forViewer(original, "anyone").access, "shared");
   assert.deepEqual(

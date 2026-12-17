@@ -10,6 +10,7 @@ export interface Design {
   shape: OrnamentShape;
   baseColor: string;
   textureDataUrl: string; // Transparent paint layer, opaque on older ornaments
+  size?: number; // Scale relative to a standard ornament, 1 when missing
 }
 
 export interface PlacedOrnament extends Design {
