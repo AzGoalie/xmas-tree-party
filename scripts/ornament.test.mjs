@@ -3,6 +3,60 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three";
 import { createOrnamentGeometry } from "../src/ornamentGeometry.ts";
+import { stripeBands } from "../src/stripes.ts";
+
+test("stripes meet across the seam at every spacing in both directions", () => {
+  const height = 256;
+  for (const direction of [-1, 0, 1]) {
+    for (let spacing = 16; spacing <= 128; spacing += 4) {
+      for (const thickness of [5, 36, 50, 90]) {
+        const bands = stripeBands(height, {
+          color: "#ffffff",
+          direction,
+          spacing,
+          thickness,
+        });
+        const edge = (side) =>
+          bands
+            .map((band) => [
+              Math.max(0, band[side]),
+              Math.min(height, band[side] + band.size),
+            ])
+            .filter(([start, end]) => start < end)
+            .map((pair) => pair.map((v) => v.toFixed(6)));
+        assert.deepEqual(edge("left"), edge("right"));
+        assert.ok(edge("left").length >= 2);
+        for (const { left, right, size } of bands) {
+          assert.ok(Math.abs(right - left - spacing * direction) < 1e-8);
+          assert.ok(Math.abs(size / spacing - thickness / 100) < 1e-8);
+        }
+      }
+    }
+  }
+});
+
+test("the default spiral joins the four stripe centers on the bauble", () => {
+  const mesh = new Mesh(createOrnamentGeometry("sphere"));
+  const bands = stripeBands(256, {
+    color: "#ffffff",
+    direction: 1,
+    spacing: 64,
+    thickness: 36,
+  });
+  for (const row of [32, 96, 160, 224]) {
+    const height = 0.6 * Math.cos((row / 256) * Math.PI);
+    for (const angle of [Math.PI - 1e-5, Math.PI + 1e-5]) {
+      const { x: u, y: v } = sample(mesh, angle, height).uv;
+      assert.ok(
+        bands.some(
+          ({ left, right, size }) =>
+            Math.abs(left + (right - left) * u + size / 2 - 256 * (1 - v)) <
+            0.001,
+        ),
+      );
+    }
+  }
+});
 
 // Sample the finished mesh, including the seam and the joins between faces.
 function sample(mesh, angle, height) {

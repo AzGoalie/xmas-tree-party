@@ -87,7 +87,13 @@ export class XmasParty extends Server<Env> {
       await this.ctx.storage.put("roomName", this.roomName);
     }
 
-    return new Response(JSON.stringify(this.snapshot()), {
+    // The landing page only needs the name. The socket sends the full
+    // snapshot once it knows which ornaments belong to this browser.
+    const body =
+      new URL(req.url).searchParams.get("view") === "summary"
+        ? { roomName: this.roomName }
+        : this.snapshot();
+    return new Response(JSON.stringify(body), {
       status: 200,
       headers: {
         "Content-Type": "application/json",

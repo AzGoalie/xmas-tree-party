@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import {
   Check,
   ChevronDown,
@@ -30,7 +30,13 @@ function moved(items: OrnamentData[], { id, position }: Move) {
   return items.map((o) => (o.id === id ? { ...o, position } : o));
 }
 
-export default function Room({ roomId }: { roomId: string }) {
+export default function Room({
+  roomId,
+  onLoadingChange,
+}: {
+  roomId: string;
+  onLoadingChange: (loading: boolean) => void;
+}) {
   const [key] = useState(() => roomKey(roomId));
   const [dialog, setDialog] = useState<"create" | "edit" | "delete">();
   const [saving, setSaving] = useState(false);
@@ -39,6 +45,9 @@ export default function Room({ roomId }: { roomId: string }) {
   const [ornaments, setOrnaments] = useState<OrnamentData[]>([]);
   const [roomName, setRoomName] = useState<string>();
   const [offline, setOffline] = useState(false);
+  const [treeReady, setTreeReady] = useState(false);
+  const loading = roomName === undefined ? !offline : !!roomName && !treeReady;
+  useLayoutEffect(() => onLoadingChange(loading), [loading, onLoadingChange]);
   const [selection, setSelection] = useState<OrnamentSelection>();
   const current = ornaments.find((o) => o.id === selection?.id);
   const mine = current?.access === "mine";
@@ -131,22 +140,18 @@ export default function Room({ roomId }: { roomId: string }) {
     setSelection({ id: current.id, mode: "move" });
     move(current.id, onTree(Math.atan2(x, z) + turn, y + lift));
   }
-  if (roomName === undefined)
+  if (roomName === undefined) {
+    if (!offline) return null;
     return (
       <div className="loading" role="status">
         <LoaderCircle className="spin" />
-        {offline ? (
-          <>
-            <p>Trying to reconnect to the party…</p>
-            <a href="#" className="secondary">
-              Back home
-            </a>
-          </>
-        ) : (
-          "Joining room…"
-        )}
+        <p>Trying to reconnect to the party…</p>
+        <a href="#" className="secondary">
+          Back home
+        </a>
       </div>
     );
+  }
   if (!roomName)
     return (
       <main className="loading">
@@ -159,7 +164,7 @@ export default function Room({ roomId }: { roomId: string }) {
     );
 
   return (
-    <main className="room">
+    <main className="room" inert={!treeReady}>
       <div className="room-title">
         <h1 title={roomName}>{roomName}</h1>
         <div role="status">
@@ -183,6 +188,7 @@ export default function Room({ roomId }: { roomId: string }) {
       </div>
       <TreeScene
         ref={tree}
+        onFirstFrame={treeReady ? undefined : () => setTreeReady(true)}
         ornaments={ornaments}
         selection={selection}
         onSelect={setSelection}

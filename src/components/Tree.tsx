@@ -4,6 +4,8 @@ import { useTexture } from "@react-three/drei";
 
 const tau = 2 * Math.PI;
 const { sin, cos } = Math;
+const rugUrl = import.meta.env.BASE_URL + "rug.svg";
+useTexture.preload(rugUrl);
 
 // Narrow the last few tiers into the socket beneath the star.
 function branchRadius(y: number) {
@@ -170,8 +172,8 @@ function configureRug(texture: THREE.Texture) {
   texture.needsUpdate = true;
 }
 
-export function ChristmasTree() {
-  const rug = useTexture(import.meta.env.BASE_URL + "rug.svg", configureRug);
+export function ChristmasTree({ onFirstFrame }: { onFirstFrame?: () => void }) {
+  const rug = useTexture(rugUrl, configureRug);
   const branches = useMemo(() => foliage(), []);
   const topper = useMemo(() => star(), []);
   const { wire, points } = useMemo(() => fairyLights(), []);
@@ -225,7 +227,7 @@ export function ChristmasTree() {
         <coneGeometry args={[1.72, 5.45, 32]} />
         <meshBasicMaterial color="#073428" />
       </mesh>
-      <mesh geometry={branches}>
+      <mesh geometry={branches} onAfterRender={onFirstFrame}>
         <meshBasicMaterial vertexColors side={THREE.DoubleSide} />
       </mesh>
       <mesh>

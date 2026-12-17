@@ -9,6 +9,25 @@ import { readInvite } from "./invites";
 
 const Room = lazy(() => import("./pages/Room"));
 
+// Keep the same status element mounted through the code download, socket
+// handshake and first render. A new room gets its own loading state.
+function RoomEntry({ roomId }: { roomId: string }) {
+  const [loading, setLoading] = useState(true);
+  return (
+    <>
+      {loading && (
+        <div className="loading" role="status">
+          <LoaderCircle className="spin" />
+          Opening room…
+        </div>
+      )}
+      <Suspense fallback={null}>
+        <Room roomId={roomId} onLoadingChange={setLoading} />
+      </Suspense>
+    </>
+  );
+}
+
 function App() {
   const [hash] = useHash();
   const roomId = hash.startsWith("#roomId=") ? readInvite(hash) : undefined;
@@ -40,16 +59,7 @@ function App() {
         </nav>
       </header>
       {roomId ? (
-        <Suspense
-          fallback={
-            <div className="loading" role="status">
-              <LoaderCircle className="spin" />
-              Opening room…
-            </div>
-          }
-        >
-          <Room roomId={roomId} key={roomId} />
-        </Suspense>
+        <RoomEntry roomId={roomId} key={roomId} />
       ) : (
         <Home key={hash} invalidLink={invalidLink} />
       )}

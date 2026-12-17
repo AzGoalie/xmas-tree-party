@@ -12,7 +12,7 @@ import {
   ZoomIn,
   Move,
 } from "lucide-react";
-import { useImperativeHandle, useState, type Ref } from "react";
+import { Suspense, useImperativeHandle, useState, type Ref } from "react";
 import type { OrnamentData } from "../types";
 import { canopy, spinTarget, type OrnamentSelection } from "../placement";
 import { homeDistance } from "../treeView";
@@ -28,6 +28,7 @@ export interface TreeView {
 }
 interface SceneProps {
   ref: Ref<TreeView>;
+  onFirstFrame?: () => void;
   ornaments: OrnamentData[];
   selection?: OrnamentSelection;
   onSelect: (selection?: OrnamentSelection) => void;
@@ -37,6 +38,7 @@ interface SceneProps {
 
 export default function TreeScene({
   ref,
+  onFirstFrame,
   ornaments,
   selection,
   onSelect,
@@ -130,7 +132,9 @@ export default function TreeScene({
               intensity={1.8}
               color="#ffe097"
             />
-            <ChristmasTree />
+            <Suspense fallback={null}>
+              <ChristmasTree onFirstFrame={onFirstFrame} />
+            </Suspense>
             {/* The continuous outer surface catches taps between individual branch tips. */}
             <mesh
               ref={surface}

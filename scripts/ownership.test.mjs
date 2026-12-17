@@ -113,8 +113,17 @@ test(
   async (t) => {
     const url =
       "http://127.0.0.1:8787/parties/main/test-" + crypto.randomUUID();
-    assert.ok(
-      (await fetch(url, { method: "POST", body: "Ownership test" })).ok,
+    const summary = async (options) => {
+      const response = await fetch(url + "?view=summary", options);
+      assert.ok(response.ok);
+      return response.json();
+    };
+    assert.deepEqual(await summary(), { roomName: "" });
+    assert.deepEqual(
+      await summary({ method: "POST", body: "Ownership test" }),
+      {
+        roomName: "Ownership test",
+      },
     );
     const put = (items) =>
       fetch(url, { method: "PUT", body: JSON.stringify(items) });
@@ -168,6 +177,9 @@ test(
     a.send(edit);
     const edited = { ...edit.data, textureVersion: 2, position: move.position };
     assert.deepEqual((await b.next()).data, { ...edited, access: "guest" });
+    // The landing page only checks existence. The socket supplies the paint
+    // and the viewer's permissions, even when rejoining a populated room.
+    assert.deepEqual(await summary(), { roomName: "Ownership test" });
     a.ws.close(1000);
     const back = await connect(key);
     assert.deepEqual(

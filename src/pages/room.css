@@ -3,6 +3,10 @@
   min-height: 460px;
   overflow: clip;
 }
+/* Keep the canvas measurable while it draws behind the loading screen. */
+.room[inert] {
+  visibility: hidden;
+}
 .room-title {
   position: absolute;
   top: clamp(17px, 3.4dvh, 44px);

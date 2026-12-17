@@ -1,21 +1,26 @@
 import {
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useRef,
   type PointerEvent,
   type Ref,
 } from "react";
 import type { DrawingToolState } from "../types";
+import { stripeBands, type StripePattern } from "../stripes";
 
 interface Props {
   tool: DrawingToolState;
+  stripes?: StripePattern;
   baseColor: string;
   initialPaint?: string;
   onPaint: (texture: string) => void;
+  onPreview: (texture: string) => void;
   onLoadError: () => void;
   ref: Ref<DrawingCanvasHandle>;
 }
 export interface DrawingCanvasHandle {
+  applyStripes: () => void;
   clear: () => void;
   undo: () => void;
   redo: () => void;
@@ -72,12 +77,15 @@ function stamp(
 export default function DrawingCanvas({
   ref,
   tool,
+  stripes,
   baseColor,
   initialPaint,
   onPaint,
+  onPreview,
   onLoadError,
 }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const preview = useRef<HTMLCanvasElement>(null);
   const last = useRef<{ x: number; y: number } | null>(null);
   const undo = useRef<ImageData[]>([]);
   const redo = useRef<ImageData[]>([]);
@@ -99,6 +107,27 @@ export default function DrawingCanvas({
     };
   }, [initialPaint, onPaint, onLoadError]);
 
+  // Keep the original paint untouched while adjusting a pattern. The 3D
+  // preview and the save button both use the same composite shown here.
+  useLayoutEffect(() => {
+    if (!stripes) return;
+    const layer = preview.current!;
+    const ctx = layer.getContext("2d")!;
+    ctx.clearRect(0, 0, width, height);
+    ctx.drawImage(canvas.current!, 0, 0);
+    ctx.fillStyle = stripes.color;
+    ctx.beginPath();
+    for (const { left, right, size } of stripeBands(height, stripes)) {
+      ctx.moveTo(0, left);
+      ctx.lineTo(width, right);
+      ctx.lineTo(width, right + size);
+      ctx.lineTo(0, left + size);
+      ctx.closePath();
+    }
+    ctx.fill();
+    onPreview(paintLayer(layer));
+  }, [stripes, onPreview]);
+
   function save() {
     undo.current.push(snapshot());
     if (undo.current.length > 30) undo.current.shift();
@@ -112,6 +141,13 @@ export default function DrawingCanvas({
     update();
   }
   useImperativeHandle(ref, () => ({
+    applyStripes() {
+      if (!preview.current) return;
+      save();
+      const ctx = context();
+      ctx.clearRect(0, 0, width, height);
+      ctx.drawImage(preview.current, 0, 0);
+    },
     clear() {
       save();
       context().clearRect(0, 0, width, height);
@@ -152,26 +188,41 @@ export default function DrawingCanvas({
   }
 
   return (
-    <canvas
-      ref={canvas}
-      width={width}
-      height={height}
-      className="paint"
-      aria-label="Paint your ornament here"
-      style={{ backgroundColor: baseColor }}
-      onPointerDown={(e) => {
-        if (!e.isPrimary || e.button !== 0) return;
-        e.currentTarget.setPointerCapture(e.pointerId);
-        save();
-        paint(e);
-      }}
-      onPointerMove={paint}
-      onLostPointerCapture={(e) => {
-        if (e.isPrimary) {
-          last.current = null;
-          update();
-        }
-      }}
-    />
+    <>
+      <canvas
+        ref={canvas}
+        width={width}
+        height={height}
+        className="paint"
+        aria-label="Paint your ornament here"
+        style={{
+          backgroundColor: baseColor,
+          display: stripes ? "none" : undefined,
+        }}
+        onPointerDown={(e) => {
+          if (!e.isPrimary || e.button !== 0) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          save();
+          paint(e);
+        }}
+        onPointerMove={paint}
+        onLostPointerCapture={(e) => {
+          if (e.isPrimary) {
+            last.current = null;
+            update();
+          }
+        }}
+      />
+      {stripes && (
+        <canvas
+          ref={preview}
+          width={width}
+          height={height}
+          className="stripe-preview"
+          aria-label="Stripe pattern preview"
+          style={{ backgroundColor: baseColor }}
+        />
+      )}
+    </>
   );
 }

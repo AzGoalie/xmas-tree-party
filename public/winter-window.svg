@@ -16,9 +16,15 @@
       <path fill="#b4452e" d="M19 25H95Q85 155 38 208L59 344Q39 338 8 350L24 208Z"/>
       <path fill="#d66443" d="M32 26H53Q55 119 33 208L31 341 20 342 27 205ZM75 26 61 131 84 26Z"/>
       <path fill="#913525" d="M36 205Q67 100 61 25L71 24Q65 161 36 205L50 340H42Z"/>
-      <path fill="#eab357" d="M18 201 56 205 54 217 19 214Z"/>
-      <path stroke="#eab357" stroke-width="3" fill="none" d="M46 209Q74 219 65 243M50 211Q77 210 77 232"/>
-      <path fill="#daa343" d="m66 233-9 18 14 2zm12-7-5 17 11-1Z"/>
+      <!-- A curved gold tie with the tassel resting against the gathered fabric. -->
+      <path fill="#79291f" d="M24 210Q39 218 50 213L51 220Q38 224 23 216Z"/>
+      <path fill="#c98735" d="M22 200Q39 208 55 203L52 216Q38 222 22 214Z"/>
+      <path fill="#edb758" d="M22 200Q39 207 55 203L53 212Q39 217 22 210Z"/>
+      <path fill="none" stroke="#ffda83" stroke-width="2.5" d="M25 203Q38 208 51 206"/>
+      <path fill="none" stroke="#edb758" stroke-width="3" d="M32 211Q29 222 32 232"/>
+      <path fill="#eab357" d="M32 229Q26 235 25 248Q32 251 40 248Q39 235 32 229Z"/>
+      <path fill="#ffda83" d="M32 234 31 248 28 247Z"/>
+      <circle cx="32" cy="230" r="4" fill="#f5c566"/>
     </g>
   </defs>
   <path fill="#5e5138" opacity=".17" d="M45 37H337V349H45Z"/>

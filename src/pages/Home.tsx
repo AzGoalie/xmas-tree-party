@@ -31,7 +31,8 @@ export default function Home({ invalidLink }: { invalidLink: boolean }) {
     setError("");
     setPending(true);
     try {
-      const response = await fetch(`${PARTYKIT_URL}/parties/main/${id}`, {
+      const url = `${PARTYKIT_URL}/parties/main/${id}?view=summary`;
+      const response = await fetch(url, {
         ...(joining ? { cache: "no-store" } : { method: "POST", body: value }),
         signal: AbortSignal.timeout(10000),
       });
